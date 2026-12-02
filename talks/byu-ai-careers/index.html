@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#24251f">
+  <meta name="description" content="A guest lecture for BYU statistics students on working in industry, how statistics shows up on the job, and how AI is changing early careers.">
+  <title>Statistics, industry, and the AI shift | James Blair</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="talk.css">
+  <script defer src="/analytics.js"></script>
+  <script defer src="talk.js"></script>
+</head>
+<body>
+<main class="viewport" aria-roledescription="slide deck" aria-label="Statistics, industry, and the AI shift">
+<div class="stage" id="stage">
+
+<!-- 1 · Cover -->
+<section class="slide t-dark" id="cover" data-title="Statistics, industry, and the AI shift" data-hook="cover">
+  <svg class="cover-plot" viewBox="0 0 860 720" aria-hidden="true">
+    <g class="cover-grid">
+      <path d="M0 120H860M0 240H860M0 360H860M0 480H860M0 600H860" />
+      <path d="M143 0V720M286 0V720M430 0V720M573 0V720M716 0V720" />
+    </g>
+    <g class="cover-points"></g>
+    <line class="cover-fit" x1="0" y1="700" x2="860" y2="700" />
+    <text class="cover-eq" x="860" y="40" text-anchor="end"></text>
+  </svg>
+  <div class="cover-copy">
+    <div class="band in" style="--i:0"></div>
+    <p class="eyebrow in" style="--i:1">BYU Statistics · Guest lecture · December 4, 2026</p>
+    <h1 class="in" style="--i:2">Statistics, industry, and the <em>AI shift</em></h1>
+    <div class="cover-who in" style="--i:4">
+      <p class="who-name">James Blair</p>
+      <p class="who-role">Senior Product Manager, Posit · BYU Statistics alum</p>
+    </div>
+  </div>
+  <aside class="notes">Let the cover run while people settle in. The dots arrive one at a time and the regression line refits itself with every new point. It is a live least-squares fit running in the browser. Everything that moves in this deck was built with AI from a conversation, and I’ll show you how at the end.
+
+Open with a show of hands: Who has had an internship? Who has used ChatGPT, Claude, or Copilot for homework this semester? Who has used it on an R or Python assignment? (Expect nearly every hand on the last two.)
+
+Frame the hour: your professor asked me to talk about what industry is really like: applying, interviewing, first jobs, how I use statistics, and advice. I’ll do all of that, but I’ll keep coming back to AI, because it is changing the answers to almost every one of those questions while you are still in school.</aside>
+</section>
+
+<!-- 2 · Live poll -->
+<section class="slide t-citron" id="poll" data-title="Quick poll" data-hook="poll">
+  <p class="eyebrow in" style="--i:0">Live poll · Scan to answer</p>
+  <h2 class="in" style="--i:1">How are you using AI for school right now?</h2>
+  <div class="poll-frame in" style="--i:2">
+    <iframe class="poll-embed" title="Live poll results" loading="lazy" hidden></iframe>
+    <div class="poll-empty">
+      <p class="poll-empty-title">Poll not connected</p>
+      <p>Create a poll at <b>/stat-121/polls/</b>, then open this deck with <b>?poll=</b> and the poll’s ID.</p>
+    </div>
+  </div>
+  <aside class="notes">Before class: create this poll at jamesblair.me/stat-121/polls/ with your instructor key, then open the deck as jamesblair.me/talks/byu-ai-careers/?poll=POLL_ID so this slide shows the projector view with its QR code. Keep the instructor tab open on your phone to reveal results.
+
+Suggested answers: (1) I don’t use it. (2) To explain concepts. (3) To help write or debug code. (4) To draft writing. (5) For most of my assignments.
+
+Give them 45 seconds to scan and vote. Don’t reveal yet. Say: “Hold that thought. We’ll come back to it when we talk about how AI is changing the entry-level job market.” Reveal the results on the automate-or-augment slide, or right now if the energy is good.
+
+This poll runs on the same tools I use for STAT 121: a small serverless API on Vercel with a Redis database. No accounts, anonymous votes.</aside>
+</section>
+
+<!-- 3 · Path -->
+<section class="slide t-paper" id="path" data-title="My path">
+  <p class="eyebrow in" style="--i:0">About me</p>
+  <h2 class="in" style="--i:1">A winding path into statistics</h2>
+  <div class="path">
+    <div class="path-line"></div>
+    <ol class="path-steps">
+      <li style="--i:0"><span class="dot"></span><b>Pre-animation</b><small>BYU</small></li>
+      <li style="--i:1"><span class="dot"></span><b>Mission</b><small>Sacramento, California</small></li>
+      <li style="--i:2"><span class="dot"></span><b>Psychology</b><small>Changed majors</small></li>
+      <li style="--i:3"><span class="dot"></span><b>Statistics</b><small>BS, BYU, 2016</small></li>
+      <li style="--i:4"><span class="dot"></span><b>Data scientist</b><small>Front Analytics, 2017</small></li>
+      <li style="--i:5"><span class="dot"></span><b>Data science</b><small>MS, University of the Pacific, 2018</small></li>
+      <li style="--i:6"><span class="dot"></span><b>Solutions engineer</b><small>Posit, 2018</small></li>
+      <li class="now" style="--i:7"><span class="dot"></span><b>Product manager</b><small>Posit, 2022 to now</small></li>
+    </ol>
+  </div>
+  <p class="foot in" style="--i:9">Also: taught STAT 223 here (2018–2020) and teach STAT 121 now.</p>
+  <aside class="notes">Keep this to about two minutes. The point: the path was not a straight line. I started at BYU in pre-animation, served a mission in Sacramento, came back and switched to psychology, then found statistics. None of the job titles on the right were in my head as a sophomore.
+
+Posit (formerly RStudio) makes open-source and commercial tools for data science in R and Python: RStudio, Positron, Quarto, Shiny, Posit Connect. Many of you have used RStudio in class.
+
+As a product manager, I own the technical side of our partnerships with AWS, Azure, Google Cloud, Databricks, Snowflake and Palantir. More than 100,000 data scientists use the integrations my team ships.
+
+[Add one line on what pulled you from psychology into statistics.]</aside>
+</section>
+
+<!-- 4 · Section: getting in -->
+<section class="slide t-dark divider" id="s-getting-in" data-title="Getting in the door">
+  <div class="wipe"></div>
+  <p class="divider-num in" style="--i:1">01</p>
+  <h2 class="in" style="--i:2">Getting in the door</h2>
+  <p class="divider-q in" style="--i:3">Applying, interviewing and hiring. What I looked for in a first job, and how it went.</p>
+  <aside class="notes">Transition: let’s start with your professor’s first questions. I’ll tell you what happened to me, and then what is different for you in 2026.</aside>
+</section>
+
+<!-- 5 · Hiring loop -->
+<section class="slide t-paper" id="hiring" data-title="The hiring process">
+  <p class="eyebrow in" style="--i:0">The hiring process</p>
+  <h2 class="in" style="--i:1">What a data hiring loop usually looks like</h2>
+  <div class="loop">
+    <div class="loop-card in" style="--i:2"><span class="loop-n">1</span><h3>Apply</h3><p>A referral, or a project someone has already seen, beats a cold application.</p></div>
+    <div class="loop-card in" style="--i:3"><span class="loop-n">2</span><h3>Recruiter screen</h3><p>Can you explain what you did and why it mattered, in plain words?</p></div>
+    <div class="loop-card in" style="--i:4"><span class="loop-n">3</span><h3>Technical</h3><p>SQL, R or Python, a stats question, and reasoning about messy data.</p></div>
+    <div class="loop-card loop-card--hl in" style="--i:5"><span class="loop-n">4</span><h3>Panel</h3><p>Walk a team through your work. Communication decides more offers than code.</p></div>
+  </div>
+  <p class="callout in" style="--i:7"><b>New in the AI era:</b> many companies now say whether you may use AI on a take-home. Ask. Either way, expect to defend every line.</p>
+  <aside class="notes">[Your story: How did you find your first job at Front Analytics? Referral, career fair, cold application, a professor? How many places did you apply to, and how long did it take?]
+
+[Your story: What was the interview like? Was there a technical test? What question do you still remember?]
+
+Points to make:
+- Most good jobs I have seen filled came through someone who already knew the candidate or their work. Networking just means letting people see what you can do.
+- The technical bar is real, but what separates candidates is whether they can explain a result to someone who isn’t a statistician.
+- AI changes interviews: take-homes are easy to generate now, so companies lean harder on live conversation about your choices. If you used AI, say how, and be ready to explain anything it wrote.
+
+[Optional: what you look for now when you interview candidates.]</aside>
+</section>
+
+<!-- 6 · First job: what to look for -->
+<section class="slide t-surface" id="first-job-look" data-title="Choosing a first job">
+  <p class="eyebrow in" style="--i:0">Choosing a first job</p>
+  <h2 class="in" style="--i:1">Optimize for how fast you learn</h2>
+  <div class="trio">
+    <div class="tile in" style="--i:2"><p class="tile-k">People</p><h3>Someone to learn from</h3><p>A manager or senior teammate who reviews your work and tells you the truth.</p></div>
+    <div class="tile in" style="--i:3"><p class="tile-k">Problems</p><h3>Real data, real stakes</h3><p>Messy data, and decisions someone actually makes from your analysis.</p></div>
+    <div class="tile in" style="--i:4"><p class="tile-k">Range</p><h3>Room to stretch</h3><p>Chances to touch engineering, customers and the business, not one narrow task.</p></div>
+  </div>
+  <p class="foot in" style="--i:6">In year one, what you can do by year three matters more than your title or starting salary.</p>
+  <aside class="notes">[Your story: What did YOU look for in your first job? Pay, location, type of work, a specific person? Be honest if it was “whoever said yes first.” Students relate to that.]
+
+Then the advice: in a first job, the biggest return is learning rate. A smaller company or consulting shop, like Front Analytics, often gives you more range, faster. A big company gives you structure and mentors. Either can be great.
+
+AI angle: ask in interviews how the team uses AI tools. A team that has thought about it will make you more productive. A team that ignores it may leave you behind your peers.</aside>
+</section>
+
+<!-- 7 · My first job -->
+<section class="slide t-paper" id="first-job" data-title="My first job">
+  <p class="eyebrow in" style="--i:0">My first job · Front Analytics, 2017</p>
+  <h2 class="in" style="--i:1">Data scientist at a small analytics consultancy</h2>
+  <div class="pair">
+    <div class="pair-col in" style="--i:2">
+      <p class="pair-k">What I did</p>
+      <ul>
+        <li>Built and deployed machine learning models for enterprise clients</li>
+        <li>Defined the KPIs and dashboards leaders actually used</li>
+        <li>Presented results to executives</li>
+      </ul>
+    </div>
+    <div class="pair-col pair-col--dark" data-step="1">
+      <p class="pair-k">What surprised me</p>
+      <ul>
+        <li>[Surprise 1: e.g. how much time went to cleaning data]</li>
+        <li>[Surprise 2: e.g. how often the question was the hard part]</li>
+        <li>[Surprise 3: e.g. what school didn’t prepare me for]</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">Press next to reveal the right column.
+
+[Your story: What was a normal week? What was the hardest moment, and the best one? What did you learn there that set up the move to Posit? Replace the bracketed bullets with your own.]
+
+Suggested themes:
+- Most of the time went to getting and cleaning data, not modeling.
+- Clients rarely asked a well-formed statistical question. Turning a business worry into a question data can answer was the job.
+- A model nobody deploys or trusts is worth zero. Deployment and communication mattered as much as accuracy.
+
+That last point led to Solutions Engineering at Posit: helping companies actually put data science into production.</aside>
+</section>
+
+<!-- 8 · Section: stats -->
+<section class="slide t-dark divider" id="s-stats" data-title="Statistics on the job">
+  <div class="wipe"></div>
+  <p class="divider-num in" style="--i:1">02</p>
+  <h2 class="in" style="--i:2">Statistics on the job</h2>
+  <p class="divider-q in" style="--i:3">How I use statistics, and which methods actually show up.</p>
+  <aside class="notes">Transition: you might expect a product manager doesn’t use statistics. I use it every day, just not always with a formula on the screen.</aside>
+</section>
+
+<!-- 9 · Use stats -->
+<section class="slide t-paper" id="use-stats" data-title="How I use statistics">
+  <p class="eyebrow in" style="--i:0">How I use statistics</p>
+  <h2 class="in" style="--i:1">The same toolkit, three different jobs</h2>
+  <div class="trio">
+    <div class="tile in" style="--i:2"><p class="tile-k">Data scientist</p><h3>Build the model</h3><p>Predictive models and KPIs for clients. The statistics is the product.</p></div>
+    <div class="tile in" style="--i:3"><p class="tile-k">Solutions engineer</p><h3>Make it work for real</h3><p>Helping companies run R and Python reliably, reproducibly, at scale.</p></div>
+    <div class="tile tile--dark in" style="--i:4"><p class="tile-k">Product manager</p><h3>Decide with evidence</h3><p>Usage data, 200+ customer calls a year, sizing bets, and judging AI systems.</p></div>
+  </div>
+  <p class="foot in" style="--i:6">The math got less visible as my roles changed. The thinking got more important.</p>
+  <aside class="notes">Walk left to right through your career.
+
+As a data scientist, the statistics was the deliverable: fit a model, validate it, ship it.
+
+As a solutions engineer, I helped data science teams at large companies get R and Python work into production. You need the statistics to understand what the customer is trying to do and why their workflow matters.
+
+As a product manager, I rarely write a formula, but I reason statistically all day. Is this usage trend real or noise? Are the customers I talk to representative of all our customers? If an AI tool works 9 times out of 10 in my tests, how confident am I that it works for a customer?
+
+[Add a specific example from your PM work: a decision you made from usage data, or a time the data changed your mind.]</aside>
+</section>
+
+<!-- 10 · Methods -->
+<section class="slide t-surface" id="methods" data-title="Which statistics">
+  <p class="eyebrow in" style="--i:0">Which statistics</p>
+  <h2 class="in" style="--i:1">The methods that actually show up</h2>
+  <div class="methods">
+    <div class="m-row in" style="--i:2"><b>Descriptive stats and visualization</b><span>Every dashboard, exec update and customer conversation</span></div>
+    <div class="m-row in" style="--i:3"><b>Sampling and bias</b><span>Is the customer I just talked to representative?</span></div>
+    <div class="m-row in" style="--i:4"><b>Uncertainty and intervals</b><span>“Works 90% of the time,” out of how many tries?</span></div>
+    <div class="m-row in" style="--i:5"><b>Regression and modeling</b><span>Forecasting usage, understanding what drives adoption</span></div>
+    <div class="m-row in" style="--i:6"><b>Experiment design</b><span>Pilots, A/B tests, comparing two versions fairly</span></div>
+    <div class="m-row m-row--hl in" style="--i:7"><b>Evaluating AI output</b><span>Testing an AI system is a measurement problem</span></div>
+  </div>
+  <aside class="notes">The honest answer to “which statistics do you use?” is mostly the fundamentals from your first two years, used constantly and carefully. Fancy methods matter less than knowing when a number is lying to you.
+
+Spend extra time on the last row. Evaluating AI systems is one of the fastest-growing statistical problems in industry. An LLM gives different answers to the same question. Deciding whether a new prompt or model is better is an experiment: you need a test set, a metric, enough trials, and an honest look at variance. Statisticians are unusually well prepared for this. We’ll run one live in a few minutes.
+
+[Optional: name a method from class you thought you’d never use and now do.]</aside>
+</section>
+
+<!-- 11 · Section: AI -->
+<section class="slide t-dark divider" id="s-ai" data-title="AI is changing the work">
+  <div class="wipe"></div>
+  <p class="divider-num in" style="--i:1">03</p>
+  <h2 class="in" style="--i:2">AI is changing the work</h2>
+  <p class="divider-q in" style="--i:3">What the data says about early-career jobs, and what changed in my own job.</p>
+  <aside class="notes">Transition: this is the part I most want you to hear. The career advice I got as a student was good advice for a world that is changing quickly. Real numbers first, then my own experience.</aside>
+</section>
+
+<!-- 12 · Canaries -->
+<section class="slide t-dark" id="canaries" data-title="Early-career workers and AI">
+  <p class="eyebrow in" style="--i:0">Early-career workers in AI-exposed jobs</p>
+  <h2 class="in" style="--i:1">Entry-level hiring is where AI shows up first</h2>
+  <div class="hero-stat">
+    <p class="hero-num" aria-label="19 percent"><span data-count="19">19</span><small>%</small></p>
+    <div class="hero-copy in" style="--i:4">
+      <p class="hero-say">below trend: employment of 22–25-year-olds in the most AI-exposed occupations, June 2026</p>
+      <p class="hero-sub">Up from a 15% gap a year earlier. Experienced workers in the same jobs show no comparable gap. The change comes from fewer hires, not more layoffs.</p>
+    </div>
+  </div>
+  <p class="source in" style="--i:6">Brynjolfsson, Chandar &amp; Chen, “Canaries in the Coal Mine?”, Stanford Digital Economy Lab, revised August 2026. ADP payroll data. Descriptive, not causal.</p>
+  <aside class="notes">This is from Erik Brynjolfsson’s group at Stanford, using ADP payroll data covering millions of workers. The August 2026 revision finds that employment for 22 to 25 year olds in the most AI-exposed occupations is about 19% below where it would be had it kept pace with less-exposed peers. In July 2025 that gap was 15%, so it is growing.
+
+Three things to stress, because you’re statisticians:
+1. Experienced workers in the same occupations show no comparable gap. The pain is at the entry level, exactly where you are about to enter.
+2. It works through hiring. Companies mostly aren’t firing people; they’re hiring fewer juniors.
+3. The authors call these descriptive patterns, not causal estimates, and the gap shrinks when you control for education. Ask the class: what confounders would you worry about? (Interest rates, the post-2022 tech hiring slowdown.) That’s the right instinct.
+
+There is no economy-wide wave of displacement in their data. It’s targeted, and it’s at the front door.</aside>
+</section>
+
+<!-- 13 · BLS -->
+<section class="slide t-paper" id="bls" data-title="Projected job growth">
+  <p class="eyebrow in" style="--i:0">Projected US job growth, 2024–2034</p>
+  <h2 class="in" style="--i:1">Demand for data skills keeps growing</h2>
+  <div class="bars" role="img" aria-label="Projected growth 2024 to 2034: data scientists plus 33.5 percent, information security analysts plus 28.5, actuaries plus 21.8, operations research analysts plus 21.5, software developers plus 15.8, all occupations plus 3.1, customer service representatives minus 5.5">
+    <div class="bar-row" style="--i:0;--w:100%"><span class="bar-label">Data scientists</span><span class="bar-track"><span class="bar bar--hl"></span></span><span class="bar-val">+33.5%</span></div>
+    <div class="bar-row" style="--i:1;--w:85%"><span class="bar-label">Information security analysts</span><span class="bar-track"><span class="bar"></span></span><span class="bar-val">+28.5%</span></div>
+    <div class="bar-row" style="--i:2;--w:65%"><span class="bar-label">Actuaries</span><span class="bar-track"><span class="bar"></span></span><span class="bar-val">+21.8%</span></div>
+    <div class="bar-row" style="--i:3;--w:64%"><span class="bar-label">Operations research analysts</span><span class="bar-track"><span class="bar"></span></span><span class="bar-val">+21.5%</span></div>
+    <div class="bar-row" style="--i:4;--w:47%"><span class="bar-label">Software developers</span><span class="bar-track"><span class="bar"></span></span><span class="bar-val">+15.8%</span></div>
+    <div class="bar-row" style="--i:5;--w:9.3%"><span class="bar-label">All occupations</span><span class="bar-track"><span class="bar bar--muted"></span></span><span class="bar-val">+3.1%</span></div>
+    <div class="bar-row" style="--i:6;--w:16.4%"><span class="bar-label">Customer service reps</span><span class="bar-track"><span class="bar bar--neg"></span></span><span class="bar-val bar-val--neg">−5.5%, shrinking</span></div>
+  </div>
+  <p class="source in" style="--i:8">BLS Employment Projections, “Artificial intelligence, information technology, and employment, 2024–34,” July 2026.</p>
+  <aside class="notes">The other half of the picture. The Bureau of Labor Statistics expects AI adoption to fuel strong growth in computer and mathematical occupations. Data scientists are projected to grow 33.5% over the decade, about ten times the 3.1% average for all jobs. BLS lists statisticians at about 11% growth (2025–35), and median pay for data scientists was about $120,000 in May 2025.
+
+Jobs where AI mostly automates routine work, like customer service representatives, are projected to shrink.
+
+So how do these two slides fit together? Demand for people who can work with data and AI is growing. But the entry point is changing: companies want juniors who arrive already productive with AI, and they hire fewer people for routine work AI now handles. That’s the bar to clear.</aside>
+</section>
+
+<!-- 14 · Automate vs augment -->
+<section class="slide t-surface" id="automate" data-title="Automate or augment">
+  <p class="eyebrow in" style="--i:0">Automate or augment</p>
+  <h2 class="in" style="--i:1">Where entry-level work is shrinking and growing</h2>
+  <div class="pair">
+    <div class="pair-col in" style="--i:2">
+      <p class="pair-k pair-k--rust">AI automates · hiring falling</p>
+      <h3>Codified knowledge</h3>
+      <ul>
+        <li>Work you could learn from a textbook</li>
+        <li>Routine code written to a spec</li>
+        <li>Standard reports on a schedule</li>
+      </ul>
+    </div>
+    <div class="pair-col pair-col--dark" data-step="1">
+      <p class="pair-k">AI augments · steady or growing</p>
+      <h3>Tacit knowledge</h3>
+      <ul>
+        <li>Knowing the business and the data’s quirks</li>
+        <li>Framing the right question</li>
+        <li>Deciding what to trust, and saying so</li>
+      </ul>
+    </div>
+  </div>
+  <p class="source in" style="--i:5">Pattern from the same Stanford study: declines where AI use automates; flat or rising where it complements. Examples are mine.</p>
+  <aside class="notes">The Stanford team finds the declines concentrated where AI use automates rather than complements, specifically in occupations built on codified knowledge: things you can write down and learn from a book. Employment has risen for experienced workers in occupations that rely on tacit knowledge, the stuff you only learn by doing.
+
+Press next to reveal the right column.
+
+The bullets are my interpretation, not the paper’s. The uncomfortable part for students: school mostly teaches codified knowledge, because it’s what can be taught and graded. That’s exactly what AI is good at. So start collecting tacit knowledge now: real data, real stakeholders, real consequences. Internships, research with a professor, a campus job, a club project. Anything messy where someone cares about the answer.
+
+Good moment to reveal the poll results from the start of class.</aside>
+</section>
+
+<!-- 15 · Demobot -->
+<section class="slide t-paper" id="my-job" data-title="How AI changed my job" data-hook="pipeline">
+  <p class="eyebrow in" style="--i:0">Case study · An AI agent I built at Posit</p>
+  <h2 class="in" style="--i:1">One sentence in, a finished product demo out</h2>
+  <div class="pipe">
+    <div class="pipe-rail"><span class="pipe-pulse"></span></div>
+    <div class="node in" style="--i:2"><p class="node-k">You type</p><h3>One sentence</h3></div>
+    <div class="node in" style="--i:3"><p class="node-k">Agent writes</p><h3>Realistic synthetic data</h3></div>
+    <div class="node in" style="--i:4"><p class="node-k">Agent writes</p><h3>Analysis in R or Python</h3></div>
+    <div class="node in" style="--i:5"><p class="node-k">Agent builds</p><h3>Interactive dashboard</h3></div>
+    <div class="node node--end in" style="--i:6"><p class="node-k">Ready</p><h3>Notes for the presenter</h3></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi in" style="--i:8"><p class="kpi-n"><span data-count="90">90</span>%</p><p class="kpi-l">of runs succeed on the first try</p></div>
+    <div class="kpi in" style="--i:9"><p class="kpi-n"><span data-count="90">90</span>%</p><p class="kpi-l">less time preparing demos</p></div>
+    <div class="kpi in" style="--i:10"><p class="kpi-n"><span data-count="6">6</span></p><p class="kpi-l">teams across Posit use it</p></div>
+  </div>
+  <aside class="notes">The clearest example of how AI changed my own job. Our teams constantly need realistic demos: a bank wants a banking example, a retailer wants retail. Building one used to take days.
+
+I built an agentic system on top of Claude Code. You type one sentence, like “Create a demo for a coffee chain.” The agent generates synthetic data with realistic structure, writes an analysis in R or Python, builds an interactive dashboard, and writes notes for whoever presents it. Over 90% of runs succeed on the first try, and it cut demo prep by about 90%. Solutions engineering, customer education, developer relations, marketing, customer success and product all use it.
+
+The career lesson: I’m a product manager, not a software engineer, and AI let me build this myself. My role has shifted toward building things hands-on, including new integrations with our cloud partners, because the cost of building has dropped so far.
+
+The statistics lesson: “90% success” is a claim I had to measure. Next slide.
+
+</aside>
+</section>
+
+<!-- 16 · Eval simulation -->
+<section class="slide t-dark" id="eval" data-title="How sure is 90%?" data-hook="evalsim" data-steps="3">
+  <p class="eyebrow in" style="--i:0">Live simulation · Evaluating an AI agent</p>
+  <h2 class="in" style="--i:1">How sure can we be about “90% success”?</h2>
+  <div class="sim">
+    <div class="sim-grid" aria-hidden="true"></div>
+    <div class="sim-side">
+      <p class="sim-k">Runs</p><p class="sim-v" data-sim="n">0</p>
+      <p class="sim-k">Succeeded</p><p class="sim-v" data-sim="rate">–</p>
+      <p class="sim-k">95% interval for the true rate</p><p class="sim-v sim-v--ci" data-sim="ci">–</p>
+      <div class="ci-axis" aria-hidden="true">
+        <span class="ci-band"></span><span class="ci-point"></span>
+        <span class="ci-tick" style="left:0%">50%</span><span class="ci-tick" style="left:50%">75%</span><span class="ci-tick" style="left:100%">100%</span>
+      </div>
+      <p class="sim-hint" data-sim="hint">Press next to run the agent 10 times.</p>
+    </div>
+  </div>
+  <p class="sr-only" aria-live="polite" data-sim="live"></p>
+  <aside class="notes">This slide is live. Each press runs a simulated agent whose true success rate is 90%: first 10 runs, then 50, then 200. Every green square is a success, every rust square a failure. The numbers on the right are a Wilson 95% interval, computed in the browser.
+
+Step 1, 10 runs: ask the class: is this agent good enough to ship? With 10 runs, the interval is huge. It could easily be a 60% agent having a lucky day.
+
+Step 2, 50 runs: narrower, still wide.
+
+Step 3, 200 runs: now we can say something. This is exactly how I report Demobot’s success rate, and it is STAT 121 material: a proportion, a sample size, and an interval.
+
+The punchline: every AI team needs this skill, and most software engineers were never taught it. You were.
+
+Results are random each time, so they won’t match a rehearsal.</aside>
+</section>
+
+<!-- 17 · Still needs -->
+<section class="slide t-dark" id="still-needs" data-title="What AI still needs from you" data-steps="5">
+  <p class="eyebrow in" style="--i:0">Your edge as a statistician</p>
+  <h2 class="in" style="--i:1">What AI still needs from you</h2>
+  <ol class="needs">
+    <li data-step="1"><span>01</span>Is this the right question?</li>
+    <li data-step="2"><span>02</span>Is the data what we think it is?</li>
+    <li data-step="3"><span>03</span>How sure are we, and how could we be wrong?</li>
+    <li data-step="4"><span>04</span>Who is affected if we’re wrong?</li>
+    <li data-step="5"><span>05</span>Can a decision-maker understand it and act?</li>
+  </ol>
+  <aside class="notes">Press next for each line.
+
+AI can now write the code for almost any analysis you’ll do in this program, in seconds. What it can’t reliably do is own the conclusion. Every one of these questions is something your statistics training prepares you for, and none of them is answered by writing more code.
+
+1. The right question: most business questions arrive vague. Turning them into something data can answer is a skill.
+2. The data: AI will happily analyze a column that means something different from its name.
+3. Uncertainty: AI output sounds equally confident whether or not it should. You’re trained to ask “compared to what?” and “with what error?”
+4. Consequences: someone has to care who gets hurt by a wrong answer.
+5. Communication: if a decision-maker can’t act on it, the analysis didn’t happen.
+
+AI writes the code. You own the conclusion.</aside>
+</section>
+
+<!-- 18 · Live demo -->
+<section class="slide t-citron" id="demo" data-title="Live demo">
+  <p class="eyebrow in" style="--i:0">Live demo</p>
+  <h2 class="demo-title in" style="--i:1">Watch an AI do a homework assignment</h2>
+  <div class="terminal in" style="--i:3">
+    <div class="term-bar"><i></i><i></i><i></i></div>
+    <p class="term-line"><span class="term-prompt">&gt;</span> <span class="typed" data-type="Load this dataset, check it for problems, fit a model that predicts the outcome, and tell me how confident I should be.">Load this dataset, check it for problems, fit a model that predicts the outcome, and tell me how confident I should be.</span><span class="caret"></span></p>
+  </div>
+  <p class="foot in" style="--i:5">Then the class’s job: find what it got wrong.</p>
+  <aside class="notes">Optional, 5 to 8 minutes. The most memorable part of the hour if the tech cooperates.
+
+Flow:
+1. Ask the professor ahead of time for a small dataset or assignment from this class, or use a public one.
+2. Open Positron or RStudio with an AI assistant, or Claude Code in a terminal, and type the prompt on screen live.
+3. Let it run. Then the important part: ask the class what’s wrong with it. Did it check for missing data? Report uncertainty? Make an assumption it shouldn’t have? Plant one problem in the data if you want a guaranteed catch.
+
+Point to land: the AI did in two minutes what used to take a student an evening. The class still had to be the statisticians.
+
+[Pick the dataset and tool. Edit the prompt on the slide if you want different wording. If you skip the demo, skip this slide.]</aside>
+</section>
+
+<!-- 19 · Section: advice -->
+<section class="slide t-dark divider" id="s-advice" data-title="Advice for right now">
+  <div class="wipe"></div>
+  <p class="divider-num in" style="--i:1">04</p>
+  <h2 class="in" style="--i:2">Advice for right now</h2>
+  <p class="divider-q in" style="--i:3">Classes, internships, grad school, a first job, and a career that lasts.</p>
+  <aside class="notes">Transition: so what do you do with all of that? Here’s what I’d tell myself as a BYU stats student, adjusted for 2026.</aside>
+</section>
+
+<!-- 20 · Classes -->
+<section class="slide t-paper" id="classes" data-title="Classes I wish I’d taken">
+  <p class="eyebrow in" style="--i:0">Looking back</p>
+  <h2 class="in" style="--i:1">Classes I wish I’d taken</h2>
+  <div class="trio">
+    <div class="tile in" style="--i:2"><p class="tile-k">[Area]</p><h3>[Class 1]</h3><p>[Why it would have helped]</p></div>
+    <div class="tile in" style="--i:3"><p class="tile-k">[Area]</p><h3>[Class 2]</h3><p>[Why it would have helped]</p></div>
+    <div class="tile in" style="--i:4"><p class="tile-k">[Area]</p><h3>[Class 3]</h3><p>[Why it would have helped]</p></div>
+  </div>
+  <p class="foot in" style="--i:6">And the one I’m most glad I took: [class, and why].</p>
+  <aside class="notes">[Fill in from your own experience. This is a personal slide, so nothing here is guessed.]
+
+Prompts to help you pick:
+- Computer science or software engineering: version control, code other people can maintain, databases and SQL. These show up on day one.
+- Writing, speaking or business communication: most of my career growth came from being able to explain things.
+- Economics, finance or a business class: knowing how a company makes money tells you which analyses matter.
+- A domain you care about (biology, sports, public health) where statistics gets applied.
+
+AI angle: AI makes it cheap to learn a new tool, so the classes worth most now teach judgment and a domain, not syntax.</aside>
+</section>
+
+<!-- 21 · Education -->
+<section class="slide t-surface" id="education" data-title="Your education">
+  <p class="eyebrow in" style="--i:0">Your education</p>
+  <h2 class="in" style="--i:1">Use AI as a tutor, not a ghostwriter</h2>
+  <div class="pair">
+    <div class="pair-col pair-col--dark in" style="--i:2">
+      <p class="pair-k">Do</p>
+      <ul>
+        <li>Ask it to explain a concept three different ways</li>
+        <li>Have it quiz you before an exam</li>
+        <li>Ask it to critique code you wrote first</li>
+        <li>Check its math by hand, often</li>
+      </ul>
+    </div>
+    <div class="pair-col in" style="--i:3">
+      <p class="pair-k pair-k--rust">Avoid</p>
+      <ul>
+        <li>Turning in anything you can’t explain line by line</li>
+        <li>Skipping probability, linear algebra and inference</li>
+        <li>Using it where your class says not to</li>
+      </ul>
+    </div>
+  </div>
+  <p class="foot in" style="--i:5">The fundamentals are how you catch AI when it’s wrong.</p>
+  <aside class="notes">The students who do best will use AI to learn faster, not to skip learning. If it writes your homework, you get the grade but not the judgment, and judgment is the part employers can’t get from the AI.
+
+Habits: when you’re stuck, ask it to explain, not to solve. Ask for a practice problem, then grade yourself. Write your own code first, then ask what you could do better. Follow each professor’s rules on AI use; they differ by class for good reasons.
+
+The fundamentals matter more now, not less. Probability, linear algebra and inference are how you notice when an AI-generated analysis quietly does the wrong thing.
+
+[Optional: how you handle AI use as a STAT 121 instructor.]</aside>
+</section>
+
+<!-- 22 · Internships -->
+<section class="slide t-paper" id="internships" data-title="Internships and a first job">
+  <p class="eyebrow in" style="--i:0">Internships and a first job</p>
+  <h2 class="in" style="--i:1">Show what you can do before anyone asks</h2>
+  <div class="trio">
+    <div class="tile in" style="--i:2"><p class="tile-k">Build in public</p><h3>One real project online</h3><p>Data you care about, on GitHub, written up as a Quarto page anyone can read.</p></div>
+    <div class="tile in" style="--i:3"><p class="tile-k">Show AI fluency</p><h3>Explain how you checked it</h3><p>Where AI helped, where it was wrong, and how you knew.</p></div>
+    <div class="tile tile--dark in" style="--i:4"><p class="tile-k">Get real data</p><h3>Messy problems, real people</h3><p>Research with a professor, a campus job, a club, a nonprofit, a startup.</p></div>
+  </div>
+  <p class="foot in" style="--i:6">With fewer entry-level openings, evidence beats a list of courses.</p>
+  <aside class="notes">[Your story: did you do an internship? If not, what did you do instead that got you hired?]
+
+Hiring managers are trying to figure out whether you can do the job. A project they can click on answers that faster than any résumé line, and it gives you something to talk about in interviews.
+
+AI fluency is now expected, not a bonus. But “I use ChatGPT” means nothing. What impresses people is a specific story: “I used an AI assistant to write the first version of this model, then found it had leaked the test data, and here’s how I caught it.” That shows judgment and AI skill in one sentence.
+
+And go get tacit knowledge: work where the data is messy and someone depends on the answer. That’s the work AI is augmenting, not replacing.</aside>
+</section>
+
+<!-- 23 · Grad school -->
+<section class="slide t-surface" id="gradschool" data-title="Grad school">
+  <p class="eyebrow in" style="--i:0">Grad school</p>
+  <h2 class="in" style="--i:1">When a graduate degree pays off</h2>
+  <div class="pair">
+    <div class="pair-col pair-col--dark in" style="--i:2">
+      <p class="pair-k">Good reasons to go</p>
+      <ul>
+        <li>The job requires it: research, biostatistics, many statistician roles</li>
+        <li>You want depth you can’t get on the job</li>
+        <li>It’s funded, or an employer pays</li>
+      </ul>
+    </div>
+    <div class="pair-col in" style="--i:3">
+      <p class="pair-k pair-k--rust">Reasons to wait</p>
+      <ul>
+        <li>You aren’t sure what you want yet</li>
+        <li>You’re mainly avoiding the job market</li>
+        <li>You could learn the same thing at work</li>
+      </ul>
+    </div>
+  </div>
+  <p class="foot in" style="--i:5">I finished an MS in Data Science while starting my first job: [why, and whether you’d do it again].</p>
+  <aside class="notes">[Your story: why did you choose the MS in Data Science at the University of the Pacific, and how did overlapping it with your first job go? Would you do it the same way today?]
+
+Grad school is a great investment when the career you want requires it, like research, biostatistics, or many roles with “statistician” in the title. It’s weaker when it’s a way to delay deciding.
+
+AI angle: AI is changing what a master’s is for. Coding skills taught in a program are now cheap to learn on your own. The durable value is depth, research skill and a network. Pick a program for those.</aside>
+</section>
+
+<!-- 24 · Career -->
+<section class="slide t-paper" id="career" data-title="A career that lasts">
+  <p class="eyebrow in" style="--i:0">A career that lasts</p>
+  <h2 class="in" style="--i:1">Skills that compound when tools change</h2>
+  <div class="quad">
+    <div class="tile in" style="--i:2"><p class="tile-k">01</p><h3>Clear communication</h3><p>Explaining data to people who aren’t statisticians.</p></div>
+    <div class="tile in" style="--i:3"><p class="tile-k">02</p><h3>Domain knowledge</h3><p>Knowing the business well enough to ask better questions.</p></div>
+    <div class="tile in" style="--i:4"><p class="tile-k">03</p><h3>Learning fast</h3><p>Tools I use daily didn’t exist two years ago.</p></div>
+    <div class="tile tile--dark in" style="--i:5"><p class="tile-k">04</p><h3>Judgment</h3><p>Knowing what to trust, and owning the call.</p></div>
+  </div>
+  <p class="pull in" style="--i:7">“Technology should make us more human, not less.”</p>
+  <aside class="notes">Over ten years I’ve gone from data scientist to solutions engineer to product manager, and the tools changed constantly. These four carried over.
+
+Communication is the one I’d underline. I’ve given keynotes and taught workshops, and explaining things clearly has opened more doors for me than any technical skill.
+
+Learning fast: AI is speeding up how fast tools change. People who thrive pick up new tools quickly and don’t cling to the old ones.
+
+Judgment: the more work AI does, the more valuable it is to be the person who can say “this is right” and stand behind it.
+
+Close with the quote. It’s how I think about AI: take away the friction and leave more room for the human parts of the work: curiosity, care and good decisions.</aside>
+</section>
+
+<!-- 25 · This semester -->
+<section class="slide t-citron" id="this-semester" data-title="Before the semester ends" data-steps="5">
+  <p class="eyebrow in" style="--i:0">Homework from me</p>
+  <h2 class="in" style="--i:1">Five things to do before the semester ends</h2>
+  <ol class="needs needs--light">
+    <li data-step="1"><span>01</span>Use one AI tool on every assignment where it’s allowed, and check its work</li>
+    <li data-step="2"><span>02</span>Put one project online, with a short write-up</li>
+    <li data-step="3"><span>03</span>Talk to one person who has a job you want</li>
+    <li data-step="4"><span>04</span>Sign up for one class outside statistics that stretches you</li>
+    <li data-step="5"><span>05</span>Explain a p-value to a roommate until they get it</li>
+  </ol>
+  <aside class="notes">Press next for each line. Make these small and concrete; the goal is that someone does at least one of them this week.
+
+1. Pick a tool and make it a habit, but always check it. You’ll learn where it fails, which is the valuable part.
+2. A project online beats a perfect project in your head. A Quarto page on GitHub Pages is free.
+3. Most people are happy to give 20 minutes to a student who asks good questions. [Offer: “That includes me. Find me on LinkedIn.” only if you want to.]
+4. Stretch class: writing, CS, economics, a domain.
+5. If you can explain a p-value to someone outside statistics, you can explain an analysis to an executive.</aside>
+</section>
+
+<!-- 26 · How this deck was made -->
+<section class="slide t-dark" id="made" data-title="How this deck was made">
+  <p class="eyebrow in" style="--i:0">One more thing</p>
+  <h2 class="in" style="--i:1">How this deck was made</h2>
+  <div class="made">
+    <div class="made-step in" style="--i:2"><span class="made-n">1</span><div><h3>A conversation, not a template</h3><p>I gave an AI agent your professor’s questions and my career history.</p></div></div>
+    <div class="made-step in" style="--i:3"><span class="made-n">2</span><div><h3>It did the research</h3><p>Found the Stanford and BLS data, and cited it.</p></div></div>
+    <div class="made-step in" style="--i:4"><span class="made-n">3</span><div><h3>It wrote the deck as code</h3><p>HTML, CSS and JavaScript: the live regression, the simulation, the animations.</p></div></div>
+    <div class="made-step in" style="--i:5"><span class="made-n">4</span><div><h3>I did the human part</h3><p>My stories, checking every number, and deciding what you should hear.</p></div></div>
+  </div>
+  <p class="source in" style="--i:7">No slide software. This deck is a page on jamesblair.me, and its source is on GitHub.</p>
+  <aside class="notes">This is the reveal. The whole deck you just watched is a web page. I described what I wanted in plain English to an AI coding agent (Claude Code), working in the repository for my personal site. It researched current data, wrote the slides as HTML, CSS and JavaScript, built the live regression on the cover and the evaluation simulation, and wired the poll into the polling tool I built for STAT 121.
+
+My job was the part AI can’t do: deciding what you needed to hear, adding my own stories, and checking every number before putting it in front of you.
+
+That’s the shape of a lot of work now. The building got cheap. Judgment, taste and responsibility didn’t.
+
+[Optional: say roughly how much of your own time it took.]</aside>
+</section>
+
+<!-- 27 · Questions -->
+<section class="slide t-dark" id="qa" data-title="Questions">
+  <div class="qa">
+    <div>
+      <p class="eyebrow in" style="--i:0">Thank you</p>
+      <h1 class="qa-title in" style="--i:1">Questions?</h1>
+      <div class="contact in" style="--i:3">
+        <p><b>jamesblair.me</b></p>
+        <p>linkedin.com/in/blairjm</p>
+        <p>github.com/blairj09</p>
+      </div>
+    </div>
+    <img class="qa-photo in" style="--i:2" src="/images/speaking.jpg" alt="James speaking to an audience at a conference">
+  </div>
+  <aside class="notes">Open it up. Questions students often ask, in case the room is quiet:
+- Will AI take data science jobs? (Back to the canaries and BLS slides: entry-level is shifting, demand for judgment is growing.)
+- What tools should I learn? (R or Python, SQL, Git, and one AI assistant you use daily.)
+- How do I get a job at a company like Posit? (Build in public, contribute to open source, show up in the community.)
+- What does a product manager actually do?
+
+Thank the professor and the class.</aside>
+</section>
+
+</div>
+</main>
+
+<nav class="controls" aria-label="Slide controls">
+  <button type="button" class="ctl" data-go="prev" aria-label="Previous slide">←</button>
+  <span class="ctl-count" aria-live="polite">1 / 27</span>
+  <button type="button" class="ctl" data-go="next" aria-label="Next slide">→</button>
+  <button type="button" class="ctl ctl--text" data-go="presenter" title="Open presenter view (P)">Presenter</button>
+  <button type="button" class="ctl ctl--text" data-go="fullscreen" title="Full screen (F)">Full screen</button>
+</nav>
+<div class="progress" aria-hidden="true"><span></span></div>
+
+<div class="presenter" hidden>
+  <header class="pv-top">
+    <p class="pv-title"></p>
+    <p class="pv-timer" aria-label="Elapsed time">00:00</p>
+    <button type="button" class="pv-btn" data-pv="reset">Reset timer</button>
+    <p class="pv-clock"></p>
+  </header>
+  <div class="pv-main">
+    <div class="pv-preview"><div class="pv-frame"></div></div>
+    <div class="pv-notes" tabindex="0"></div>
+  </div>
+  <footer class="pv-bottom">
+    <button type="button" class="pv-btn" data-pv="prev">← Previous</button>
+    <p class="pv-step"></p>
+    <p class="pv-next"></p>
+    <button type="button" class="pv-btn pv-btn--go" data-pv="next">Next →</button>
+  </footer>
+</div>
+</body>
+</html>
