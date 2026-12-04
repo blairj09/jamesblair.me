@@ -13,3 +13,7 @@ Open `/talks/byu-ai-careers/`. â†’ / Space / PageDown advance (clickers work), â
 ## Before presenting
 
 Bracketed text on slides and in notes (`[ ... ]`) marks personal stories still to fill in. The page is listed on /talks/ and open to search engines.
+
+## Thumbnail
+
+`thumbnail.jpg` is the title slide, shown on `/talks/` and used as the social preview. Regenerate it with `node scripts/talk-thumbnail.mjs byu-ai-careers` while `npm run serve` is running.
