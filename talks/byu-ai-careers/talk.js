@@ -92,15 +92,16 @@
   function countUps(slide) {
     slide.querySelectorAll('[data-count]').forEach((el) => {
       const target = Number(el.dataset.count);
-      if (reduceMotion) { el.textContent = target; return; }
+      const fmt = (v) => v.toLocaleString('en-US');
+      if (reduceMotion) { el.textContent = fmt(target); return; }
       const start = performance.now() + 350;
       const dur = 1400;
       el.textContent = '0';
       const tick = (now) => {
         const t = Math.min(1, Math.max(0, (now - start) / dur));
-        el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+        el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - t, 3))));
         if (t < 1 && slide.classList.contains('is-active')) requestAnimationFrame(tick);
-        else el.textContent = target;
+        else el.textContent = fmt(target);
       };
       requestAnimationFrame(tick);
     });
