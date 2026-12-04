@@ -11,6 +11,18 @@
  */
 const spiritualThoughts = [
   {
+    date: '2026-12-03',
+    title: 'What’s Your Plan A?',
+    author: 'Jimmer Fredette',
+    sourceUrl: 'https://speeches.byuh.edu/devotionals/whats-your-plan-a',
+    sourceLabel: 'BYU–Hawaii devotional',
+    image: 'images/2026-12-03-dusty-rose-ochre-watercolor.jpg',
+    imageAlt: 'Dusty rose and ochre watercolor planes divided by a pale diagonal',
+    sections: [
+      'With Christ as your Plan A, you will be able to withstand the difficulties that will inevitably come your way, but you will also be able to handle your successes the right way as well. Jesus Christ is always the answer. {Make Him your Plan A!}'
+    ]
+  },
+  {
     date: '2026-11-24',
     title: 'Becoming Peacemakers This Christmas',
     sourceUrl: 'https://www.youtube.com/watch?v=RuibXRG_pfc',
@@ -112,6 +124,8 @@ const spiritualThoughts = [
     author: 'Morgan Jones Pearson',
     sourceUrl: 'https://speeches.byuh.edu/trusting-god-with-the-rest-of-your-story',
     sourceLabel: 'BYU–Hawaii devotional',
+    image: 'images/2026-12-03-dusty-rose-ochre-watercolor.jpg',
+    imageAlt: 'Dusty rose and ochre watercolor planes divided by a pale diagonal',
     image: 'images/2026-10-27-middle-of-infinity-watercolor.png',
     imageAlt: 'Watercolor of a small blue planet suspended between vast rose and blue clouds of stardust',
     sections: [
