@@ -12,4 +12,4 @@ Open `/talks/byu-ai-careers/`. â†’ / Space / PageDown advance (clickers work), â
 
 ## Before presenting
 
-Bracketed text on slides and in notes (`[ ... ]`) marks personal stories still to fill in. The page is `noindex` until it's final.
+Bracketed text on slides and in notes (`[ ... ]`) marks personal stories still to fill in. The page is listed on /talks/ and open to search engines.

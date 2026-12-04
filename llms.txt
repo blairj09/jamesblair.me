@@ -156,6 +156,7 @@ James uses and enjoys a variety of modern tools that enhance his productivity an
 - **Email:** james@jamesblair.me (primary contact method)
 - **LinkedIn:** https://www.linkedin.com/in/blairjm
 - **GitHub:** https://github.com/blairj09
+- **Talks:** https://jamesblair.me/talks/ (recent talks, built as web pages)
 - **GitHub Talks:** https://github.com/blairj09-talks
 - **Website:** https://jamesblair.me
 - **Location:** Eagle Mountain, Utah, United States
