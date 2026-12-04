@@ -326,3 +326,6 @@ body.presenting .viewport, body.presenting .controls, body.presenting .progress 
 .node h3 { font-size: 38px; }
 .kpis { margin-top: 0; }
 .pipe { margin-top: auto; margin-bottom: auto; }
+
+h2 em.hl { color: var(--rust); }
+.t-dark h2 em.hl { color: var(--citron); }
