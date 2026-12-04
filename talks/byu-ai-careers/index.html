@@ -46,26 +46,6 @@ Open with a show of hands: Who has had an internship? Who has used ChatGPT, Clau
 Frame the hour: your professor asked me to talk about what industry is really like: applying, interviewing, first jobs, how I use statistics, and advice. I’ll do all of that, but I’ll keep coming back to AI, because it is changing the answers to almost every one of those questions while you are still in school.</aside>
 </section>
 
-<!-- 2 · Live poll -->
-<section class="slide t-citron" id="poll" data-title="Quick poll" data-hook="poll">
-  <p class="eyebrow in" style="--i:0">Live poll · Scan to answer</p>
-  <h2 class="in" style="--i:1">How are you using AI for school right now?</h2>
-  <div class="poll-frame in" style="--i:2">
-    <iframe class="poll-embed" title="Live poll results" loading="lazy" hidden></iframe>
-    <div class="poll-empty">
-      <p class="poll-empty-title">Poll not connected</p>
-      <p>Create a poll at <b>/stat-121/polls/</b>, then open this deck with <b>?poll=</b> and the poll’s ID.</p>
-    </div>
-  </div>
-  <aside class="notes">Before class: create this poll at jamesblair.me/stat-121/polls/ with your instructor key, then open the deck as jamesblair.me/talks/byu-ai-careers/?poll=POLL_ID so this slide shows the projector view with its QR code. Keep the instructor tab open on your phone to reveal results.
-
-Suggested answers: (1) I don’t use it. (2) To explain concepts. (3) To help write or debug code. (4) To draft writing. (5) For most of my assignments.
-
-Give them 45 seconds to scan and vote. Don’t reveal yet. Say: “Hold that thought. We’ll come back to it when we talk about how AI is changing the entry-level job market.” Reveal the results on the automate-or-augment slide, or right now if the energy is good.
-
-This poll runs on the same tools I use for STAT 121: a small serverless API on Vercel with a Redis database. No accounts, anonymous votes.</aside>
-</section>
-
 <!-- 3 · Path -->
 <section class="slide t-paper" id="path" data-title="My path">
   <p class="eyebrow in" style="--i:0">About me</p>
@@ -306,9 +286,7 @@ So how do these two slides fit together? Demand for people who can work with dat
 
 Press next to reveal the right column.
 
-The bullets are my interpretation, not the paper’s. The uncomfortable part for students: school mostly teaches codified knowledge, because it’s what can be taught and graded. That’s exactly what AI is good at. So start collecting tacit knowledge now: real data, real stakeholders, real consequences. Internships, research with a professor, a campus job, a club project. Anything messy where someone cares about the answer.
-
-Good moment to reveal the poll results from the start of class.</aside>
+The bullets are my interpretation, not the paper’s. The uncomfortable part for students: school mostly teaches codified knowledge, because it’s what can be taught and graded. That’s exactly what AI is good at. So start collecting tacit knowledge now: real data, real stakeholders, real consequences. Internships, research with a professor, a campus job, a club project. Anything messy where someone cares about the answer.</aside>
 </section>
 
 <!-- 15 · Demobot -->
@@ -580,7 +558,7 @@ Close with the quote. It’s how I think about AI: take away the friction and le
     <div class="made-step in" style="--i:5"><span class="made-n">4</span><div><h3>I did the human part</h3><p>My stories, checking every number, and deciding what you should hear.</p></div></div>
   </div>
   <p class="source in" style="--i:7">No slide software. This deck is a page on jamesblair.me, and its source is on GitHub.</p>
-  <aside class="notes">This is the reveal. The whole deck you just watched is a web page. I described what I wanted in plain English to an AI coding agent (Claude Code), working in the repository for my personal site. It researched current data, wrote the slides as HTML, CSS and JavaScript, built the live regression on the cover and the evaluation simulation, and wired the poll into the polling tool I built for STAT 121.
+  <aside class="notes">This is the reveal. The whole deck you just watched is a web page. I described what I wanted in plain English to an AI coding agent (Claude Code), working in the repository for my personal site. It researched current data, wrote the slides as HTML, CSS and JavaScript, and built the live regression on the cover and the evaluation simulation.
 
 My job was the part AI can’t do: deciding what you needed to hear, adding my own stories, and checking every number before putting it in front of you.
 
@@ -617,7 +595,7 @@ Thank the professor and the class.</aside>
 
 <nav class="controls" aria-label="Slide controls">
   <button type="button" class="ctl" data-go="prev" aria-label="Previous slide">←</button>
-  <span class="ctl-count" aria-live="polite">1 / 27</span>
+  <span class="ctl-count" aria-live="polite">1 / 26</span>
   <button type="button" class="ctl" data-go="next" aria-label="Next slide">→</button>
   <button type="button" class="ctl ctl--text" data-go="presenter" title="Open presenter view (P)">Presenter</button>
   <button type="button" class="ctl ctl--text" data-go="fullscreen" title="Full screen (F)">Full screen</button>
