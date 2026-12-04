@@ -24,6 +24,10 @@
 .work-row p { margin-top: 10px; font-size: 13px; color: var(--muted); max-width: 65ch; }
 .work-row:hover { color: var(--accent); text-decoration: none; }
 .work-row:hover h3 { text-decoration: underline; text-underline-offset: .15em; }
+.talk-row { grid-template-columns: minmax(0,38%) minmax(0,1fr) 24px; gap: 40px; }
+.talk-thumb { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; background: #24251f; border: 1px solid var(--line); transition: transform .25s ease; }
+.talk-meta { display: block; margin-bottom: 12px; font-size: 12px; color: var(--muted); }
+.talk-row:hover .talk-thumb { transform: translateY(-3px); }
 .footer { padding-block: 28px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); font-size: 12px; }
 .footer p span { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
 .footer nav { display: flex; flex-wrap: wrap; gap: 24px; }
