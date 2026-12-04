@@ -339,7 +339,10 @@
   /* ---------- Input ---------- */
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.matches?.('input, textarea, select')) return;
+    // Ignore typing in form fields, including ones inside shadow roots (e.g. the Vercel comment toolbar).
+    const origin = e.composedPath?.()[0] || e.target;
+    if (origin.isContentEditable || origin.matches?.('input, textarea, select')) return;
+    if (origin !== e.target && e.target.shadowRoot) return;
     const k = e.key;
     if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) {
       if (k === 'Enter' && e.target.matches?.('button, a')) return;
