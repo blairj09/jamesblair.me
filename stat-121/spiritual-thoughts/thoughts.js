@@ -11,6 +11,32 @@
  */
 const spiritualThoughts = [
   {
+    date: '2026-12-08',
+    title: 'The Gift of the Baby Jesus',
+    author: 'Nina M. Garfield',
+    sourceUrl: 'https://www.churchofjesuschrist.org/study/broadcasts/christmas-devotional/2026/11/11garfield?lang=eng',
+    sourceLabel: '2026 First Presidency’s Christmas Devotional',
+    image: 'images/2026-12-08-abstract-manger-watercolor.png',
+    imageAlt: 'Cream swaddling cloth in a terracotta manger against rose and lilac watercolor washes',
+    imagePosition: 'center 78%',
+    readerImageFit: 'contain',
+    sections: [
+      "Brothers and sisters, you and I have been blessed with the priceless gift of the baby Jesus. Who in our lives might we share this precious gift with? As followers of Jesus Christ, we are responsible for letting our lights shine. Because we have been blessed with the gift of the Savior, {we can help others feel the warmth of a tiny baby born in a stable}—the fulfillment of the Father's promise to send His Only Begotten Son to save the world."
+    ]
+  },
+  {
+    date: '2026-12-10',
+    title: 'Isaiah 9:6',
+    sourceUrl: 'https://www.churchofjesuschrist.org/study/scriptures/ot/isa/9?lang=eng&id=p6#p6',
+    sourceLabel: 'Old Testament',
+    image: 'images/2026-12-10-wise-mens-gifts-watercolor.png',
+    imageAlt: 'Watercolor of an ochre bowl, a pale green jar, and a terracotta vessel on gray paper',
+    readerImageFit: 'contain',
+    sections: [
+      'For unto us a child is born, unto us a son is given: and the government shall be upon his shoulder: and his name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, {The Prince of Peace}.'
+    ]
+  },
+  {
     date: '2026-12-03',
     title: 'What’s Your Plan A?',
     author: 'Jimmer Fredette',

@@ -90,6 +90,7 @@ function createThought(thought, isReader = false) {
     image.src = `${document.documentElement.dataset.thoughtsAssetBase || ''}${thought.image}`;
     image.alt = thought.imageAlt || '';
     if (!isReader && thought.imagePosition) image.style.objectPosition = thought.imagePosition;
+    if (isReader && thought.readerImageFit) image.style.objectFit = thought.readerImageFit;
     image.loading = 'lazy';
     if (isReader && thought.revealImage) {
       const reveal = document.createElement('button');
