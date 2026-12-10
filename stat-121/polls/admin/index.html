@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Poll Admin | STAT 121</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../polls.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script src="./admin.js" defer></script>
+</head>
+<body class="polls-app">
+  <header class="site-header">
+    <a href="/stat-121/polls/">← Live Class Polls</a>
+    <span class="course-label">STAT 121 · Admin</span>
+    <button type="button" class="secondary" id="signout" hidden>Sign out</button>
+  </header>
+  <main>
+    <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+
+    <section id="signin-view" class="panel signin" hidden>
+      <span class="section-label">Instructor only</span>
+      <h1>Poll admin</h1>
+      <form id="signin-form">
+        <label for="admin-key">Admin key</label>
+        <input id="admin-key" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="dash-head">
+        <h1>Poll admin</h1>
+        <p class="small" id="refreshed">Loading…</p>
+      </div>
+
+      <h2>Rooms</h2>
+      <p class="small">A room is one QR code that follows whichever poll is live.</p>
+      <div id="rooms" class="stack"></div>
+
+      <div class="dash-head">
+        <h2>Polls</h2>
+        <button type="button" id="new-poll-toggle" class="secondary">New poll</button>
+      </div>
+      <form id="create-form" class="panel" hidden>
+        <label for="new-question">Question</label>
+        <textarea id="new-question" rows="2" maxlength="240" required></textarea>
+        <label for="new-options">Answers (one per line, 2–6)</label>
+        <textarea id="new-options" rows="4" required></textarea>
+        <button type="submit">Create poll</button>
+      </form>
+      <form id="room-form" class="panel room-builder" hidden>
+        <label for="room-title">New room from selected polls</label>
+        <input id="room-title" maxlength="100" placeholder="e.g. STAT 121 · Dec 12" required>
+        <button type="submit">Create room</button>
+      </form>
+      <div id="polls" class="stack"></div>
+    </section>
+  </main>
+</body>
+</html>
