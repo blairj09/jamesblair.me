@@ -9,11 +9,14 @@ const sessionLifetime = 8 * 60 * 60;
 const roomIdPattern = /^[a-f0-9]{24}$/;
 const codePattern = /^[a-f0-9]{36}$/;
 const tokenPattern = /^[a-f0-9]{64}$/;
-const pollSlugs = ['method', 'p-value', 'commute', 'intervals', 'exit'];
+const pollSlugs = ['method', 'method-sleep', 'shuttle', 'p-value', 'commute-long', 'commute', 'commute-mid', 'commute-interval', 'commute-cell', 'score-model', 'score-adelie', 'intervals-penguin', 'intervals', 'residuals', 'exit', 'exit-width'];
 const slidePoll = {
-  method: 'method', 'p-value': 'p-value', 'type-i': 'p-value',
-  commute: 'commute', denominators: 'commute', intervals: 'intervals',
-  exit: 'exit', 'exit-answers': 'exit',
+  method: 'method', 'method-sleep': 'method-sleep', shuttle: 'shuttle', 'p-value': 'p-value',
+  'commute-long': 'commute-long', commute: 'commute', 'commute-mid': 'commute-mid',
+  'commute-interval': 'commute-interval', 'commute-cell': 'commute-cell',
+  'score-model': 'score-model', 'score-adelie': 'score-adelie',
+  'intervals-penguin': 'intervals-penguin', intervals: 'intervals', residuals: 'residuals',
+  exit: 'exit', 'exit-width': 'exit-width', 'type-i': 'p-value',
 };
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const matches = (pattern, value) => typeof value === 'string' && pattern.test(value);
