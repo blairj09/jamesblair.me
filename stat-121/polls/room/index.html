@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>STAT 121 Live Poll Room</title>
+  <link rel="stylesheet" href="./room.css">
+  <script defer src="../vendor/qrcode.js"></script>
+  <script defer src="./room.js"></script>
+</head>
+<body>
+  <header><strong>STAT 121</strong><span id="room-title">Live polls</span></header>
+  <main>
+    <aside id="join" hidden>
+      <div id="room-qr" role="img" aria-label="QR code for the class voting room"></div>
+      <div><h1>Scan once to join</h1><p>Keep the voting page open. It follows the slides.</p></div>
+    </aside>
+    <p id="room-status" role="status">Connecting to the review…</p>
+    <iframe id="student" title="Current question and voting form" hidden></iframe>
+    <section id="projection" hidden aria-labelledby="question">
+      <h2 id="question"></h2>
+      <p id="summary"></p>
+      <ol id="choices"></ol>
+    </section>
+  </main>
+</body>
+</html>
