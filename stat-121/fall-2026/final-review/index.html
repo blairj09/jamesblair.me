@@ -81,7 +81,6 @@
     .support-open .stats dd { font-size: clamp(1rem, 1.85vw, 2.1rem); }
     .poll-actions { display: flex; gap: .35rem; flex-wrap: wrap; }
     .poll-actions button { padding: .25rem .5rem; }
-    .room-status { min-width: 8rem; color: var(--muted); }
     .slide { min-height: 100%; padding: clamp(1.3rem, 4vh, 4rem) var(--gutter); display: grid; align-content: center; }
     .slide + .slide { border-top: 1px solid var(--line); }
     .ready .slide + .slide { border-top: 0; }
@@ -134,20 +133,6 @@
     .choice:hover, .switch:hover { border-color: var(--accent); }
     .choice[aria-pressed="true"], .switch[aria-pressed="true"] { background: var(--accent); color: var(--ground); border-color: var(--accent); }
     .choice b { display: inline-block; min-width: 1.45em; }
-    .choice.live-result { position: relative; overflow: hidden; display: flex; align-items: center; gap: .6em; }
-    .choice.live-result > .live-text { position: relative; flex: 1; }
-    .live-bar { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(232, 237, 98, .28); transition: width .6s ease; pointer-events: none; }
-    .choice[aria-pressed="true"] .live-bar { background: rgba(36, 37, 31, .22); }
-    .live-pct { position: relative; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); min-width: 3.2ch; text-align: right; }
-    .choice[aria-pressed="true"] .live-pct { color: var(--ground); }
-    .live-count { color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; }
-    .live-count b { color: var(--accent); }
-    .live-results { display: grid; gap: .42rem; padding-top: .6em; border-top: 2px solid var(--accent); font-size: var(--small); }
-    #live-panel { grid-template-rows: auto auto minmax(0, 1fr); }
-    #live-results-slot .live-results { padding: .7rem .9rem .8rem; border-top: 0; border-bottom: 1px solid var(--line); font-size: clamp(.95rem, 1.2vw, 1.2rem); }
-    .live-results__title { font-weight: 750; line-height: 1.25; }
-    .live-results__row { position: relative; overflow: hidden; display: flex; align-items: center; gap: .6em; border: 1px solid var(--line); padding: .38em .58em; line-height: 1.2; }
-    .live-results__row > .live-text { position: relative; flex: 1; }
     .scenario { font-size: var(--small); line-height: 1.32; color: var(--muted); max-width: 82ch; border-left: 3px solid var(--accent); padding: .1em 0 .1em .75em; }
     .scenario b { color: var(--ink); }
     .support-open .scenario { font-size: clamp(.78rem, .95vw, .95rem); line-height: 1.28; }
@@ -209,6 +194,7 @@
       @page { size: landscape; margin: 0; }
     }
   </style>
+  <script src="/stat-121/polls/live-deck.js" defer></script>
 </head>
 <body>
   <main class="deck">
@@ -216,9 +202,6 @@
       <span class="wordmark">STAT 121</span>
       <div class="topbar__tools">
         <span class="section-name">Fall 2026</span>
-        <button class="nav" id="presenter-signout" type="button" hidden>Sign out</button>
-        <button class="shiny-toggle" id="results-toggle" type="button" aria-pressed="true" hidden>Hide %</button>
-        <button class="shiny-toggle" id="live-toggle" type="button" aria-controls="live-panel" aria-expanded="false" hidden>Live polls</button>
         <button class="shiny-toggle" type="button" aria-controls="shiny-panel" aria-expanded="false" hidden>Show Shiny</button>
       </div>
     </header>
@@ -747,18 +730,6 @@
         </div>
         <iframe id="shiny-frame" title="BYU STAT 121 Shiny analysis app" referrerpolicy="no-referrer"></iframe>
       </aside>
-      <aside class="shiny-panel" id="live-panel" aria-label="Live class polling" hidden>
-        <div class="shiny-panel__bar">
-          <span class="room-status" id="room-status" role="status">Connecting to live polls…</span>
-          <div class="poll-actions">
-            <button class="nav" type="button" data-room-action="open" disabled>Open vote</button>
-            <button class="nav nav--next" type="button" data-room-action="reveal" disabled>Close and reveal</button>
-          </div>
-          <a id="room-external" target="stat121-room-projector" rel="noopener">Projector ↗</a>
-        </div>
-        <div id="live-results-slot"></div>
-        <iframe id="room-frame" title="Student QR code and revealed class poll results" referrerpolicy="no-referrer"></iframe>
-      </aside>
     </div>
 
     <nav class="controls" aria-label="Slide navigation" hidden>
@@ -785,23 +756,7 @@
     const shinyPanel = document.querySelector("#shiny-panel");
     const shinyFrame = document.querySelector("#shiny-frame");
     const shinyExternal = document.querySelector("#shiny-external");
-    const liveToggle = document.querySelector("#live-toggle");
-    const livePanel = document.querySelector("#live-panel");
-    const roomFrame = document.querySelector("#room-frame");
-    const roomExternal = document.querySelector("#room-external");
-    const roomStatus = document.querySelector("#room-status");
-    const roomActions = [...document.querySelectorAll("[data-room-action]")];
-    const hostedRoom = location.origin === "https://www.jamesblair.me" &&
-      /^\/api\/poll-presenter\/?$/.test(location.pathname)
-      ? new URLSearchParams(location.search).get("room") : null;
-    const livePresentation = Boolean(hostedRoom) || (location.hostname === "127.0.0.1" && location.pathname === "/slides");
-    const signout = document.querySelector("#presenter-signout");
     let current = 0;
-    let pendingSlide = "";
-    let syncing = false;
-    let syncedSlide = "";
-    let activePoll = "";
-    let activePanel = "";
 
     function slideIndexFromHash() {
       return Math.max(0, slides.findIndex((slide) => location.hash === "#" + slide.id));
@@ -819,7 +774,6 @@
       previous.disabled = current === 0;
       next.disabled = current === slides.length - 1;
       stage.scrollTop = 0;
-      if (livePresentation) queueLiveSlide(active.id);
     }
 
     function navigate(index) {
@@ -835,100 +789,17 @@
     window.addEventListener("hashchange", () => showSlide(slideIndexFromHash()));
     window.addEventListener("popstate", () => showSlide(slideIndexFromHash()));
 
-    function supportPanel(panel) {
-      activePanel = activePanel === panel ? "" : panel;
-      shinyPanel.hidden = activePanel !== "shiny";
-      livePanel.hidden = activePanel !== "live";
-      deck.classList.toggle("support-open", activePanel !== "");
+    function supportPanel() {
+      shinyPanel.hidden = !shinyPanel.hidden;
+      deck.classList.toggle("support-open", !shinyPanel.hidden);
       shinyToggle.setAttribute("aria-expanded", String(!shinyPanel.hidden));
-      liveToggle.setAttribute("aria-expanded", String(!livePanel.hidden));
       shinyToggle.textContent = shinyPanel.hidden ? "Show Shiny" : "Hide Shiny";
-      liveToggle.textContent = livePanel.hidden ? "Live polls" : "Hide live polls";
       if (!shinyPanel.hidden && !shinyFrame.hasAttribute("src")) {
         shinyFrame.setAttribute("src", shinyExternal.getAttribute("href"));
       }
     }
-    shinyToggle.addEventListener("click", () => supportPanel("shiny"));
-    liveToggle.addEventListener("click", () => supportPanel("live"));
+    shinyToggle.addEventListener("click", supportPanel);
     shinyToggle.hidden = false;
-
-    async function hostedRequest(action, body = {}) {
-      const endpoint = new URL("/api/poll-presenter/", location.origin);
-      endpoint.searchParams.set("room", hostedRoom);
-      endpoint.searchParams.set("action", action);
-      const response = await fetch(endpoint, {
-        method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to sync live polls.");
-      return result;
-    }
-    async function roomRequest(path, action, body) {
-      if (hostedRoom) return hostedRequest(action, body);
-      const response = await fetch(path, { method: "POST", cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to sync live polls.");
-      return result;
-    }
-    if (hostedRoom) {
-      signout.hidden = false;
-      signout.addEventListener("click", async () => {
-        signout.disabled = true;
-        try {
-          await hostedRequest("signout");
-          location.replace(location.pathname + location.search);
-        } catch (error) {
-          announcement.textContent = error.message;
-          signout.disabled = false;
-        }
-      });
-    }
-    function enableRoom(result) {
-      liveToggle.hidden = false;
-      roomExternal.href = result.projector;
-      if (!roomFrame.hasAttribute("src")) roomFrame.setAttribute("src", result.projector);
-    }
-    async function queueLiveSlide(slide) {
-      pendingSlide = slide;
-      if (syncing || syncedSlide === slide) return;
-      syncing = true;
-      for (const button of roomActions) button.disabled = true;
-      try {
-        while (syncedSlide !== pendingSlide) {
-          const requested = pendingSlide;
-          const result = await roomRequest("/room/slide?slide=" + requested, "slide", { slide: requested });
-          const wasFirst = !roomFrame.hasAttribute("src");
-          enableRoom(result);
-          if (wasFirst && !activePanel) supportPanel("live");
-          syncedSlide = requested;
-          activePoll = result.pollSlug;
-          roomStatus.textContent = activePoll ? "Class is on this poll" : "Waiting for the next poll";
-        }
-      } catch (error) {
-        activePoll = "";
-        roomStatus.textContent = "Could not sync this slide. Use the instructor controls.";
-      } finally {
-        syncing = false;
-        for (const button of roomActions) button.disabled = !activePoll;
-        refreshResults();
-      }
-    }
-    for (const button of roomActions) {
-      button.addEventListener("click", async () => {
-        if (!activePoll || syncing) return;
-        const poll = activePoll;
-        for (const control of roomActions) control.disabled = true;
-        try {
-          const operation = button.dataset.roomAction;
-          const result = await roomRequest("/question/" + poll + "?action=" + operation, "control", { poll, operation });
-          if (activePoll === poll) roomStatus.textContent = result.revealed ? "Results revealed" : "Voting open";
-        } catch (error) {
-          roomStatus.textContent = error.message;
-        } finally {
-          for (const control of roomActions) control.disabled = syncing || !activePoll;
-        }
-      });
-    }
 
     if (document.fullscreenEnabled) {
       fullscreen.addEventListener("click", async () => {
@@ -1027,137 +898,6 @@
       });
     }
 
-
-    // Live response percentages for the poll the class is on. Instructor-only: the
-    // presenter reads counts with host access, so they show here before any reveal.
-    const resultsToggle = document.querySelector("#results-toggle");
-    let showResults = localStorage.getItem("stat121-live-results") !== "off";
-    let pollOptions = null;
-    let resultsTimer = 0;
-    const normalize = (text) => text.replace(/^[A-F]\.\s+/, "").replace(/[−–]/g, "-")
-      .replace(/\s+/g, " ").trim().toLowerCase();
-    const choiceText = (choice) => (choice.dataset.liveLabel ??= normalize(choice.textContent));
-    function clearResults() {
-      for (const element of document.querySelectorAll(".live-results, .live-count")) element.remove();
-      for (const choice of document.querySelectorAll(".choice.live-result")) {
-        choice.classList.remove("live-result");
-        choice.querySelector(".live-bar")?.remove();
-        choice.querySelector(".live-pct")?.remove();
-        const text = choice.querySelector(".live-text");
-        if (text) text.replaceWith(...text.childNodes);
-      }
-    }
-    function paint(row, percent) {
-      let bar = row.querySelector(".live-bar");
-      if (!bar) {
-        const text = document.createElement("span");
-        text.className = "live-text";
-        text.append(...row.childNodes);
-        bar = document.createElement("span");
-        bar.className = "live-bar";
-        const pct = document.createElement("span");
-        pct.className = "live-pct";
-        row.append(bar, text, pct);
-      }
-      bar.style.width = percent + "%";
-      row.querySelector(".live-pct").textContent = percent + "%";
-    }
-    function countLabel(total, open) {
-      const label = document.createElement("p");
-      label.className = "live-count";
-      const strong = document.createElement("b");
-      strong.textContent = total + (total === 1 ? " response" : " responses");
-      label.append(strong, open ? " · voting open" : " · voting closed");
-      return label;
-    }
-    function renderResults(slide, result) {
-      const options = result.options || [];
-      const counts = result.counts || [];
-      if (!options.length || counts.length !== options.length) return clearResults();
-      const total = counts.reduce((sum, value) => sum + value, 0);
-      const percents = counts.map((value) => total ? Math.round(100 * value / total) : 0);
-      const wanted = options.map(normalize);
-      const form = [...slide.querySelectorAll("[data-poll]")].find((candidate) => {
-        const texts = [...candidate.querySelectorAll(".choice")].map(choiceText);
-        return texts.length === wanted.length && wanted.every((text) => texts.includes(text));
-      });
-      if (form) {
-        for (const card of document.querySelectorAll(".live-results")) card.remove();
-        for (const choice of form.querySelectorAll(".choice")) {
-          const index = wanted.indexOf(choiceText(choice));
-          choice.classList.add("live-result");
-          paint(choice, percents[index]);
-        }
-        form.querySelector(".live-count")?.remove();
-        form.querySelector(".choices").after(countLabel(total, result.open));
-        return;
-      }
-      const home = livePanel.hidden ? slide : document.querySelector("#live-results-slot");
-      let card = home.querySelector(".live-results");
-      if (!card || card.dataset.poll !== activePoll) {
-        clearResults();
-        card = document.createElement("section");
-        card.className = "live-results";
-        card.dataset.poll = activePoll;
-        const title = document.createElement("p");
-        title.className = "live-results__title";
-        title.textContent = result.question || "Live class responses";
-        card.append(title);
-        options.forEach((option) => {
-          const row = document.createElement("div");
-          row.className = "live-results__row";
-          row.textContent = option;
-          card.append(row);
-        });
-        (livePanel.hidden ? slide.querySelector(".slide__inner") : document.querySelector("#live-results-slot")).append(card);
-      }
-      [...card.querySelectorAll(".live-results__row")].forEach((row, index) => paint(row, percents[index]));
-      card.querySelector(".live-count")?.remove();
-      card.append(countLabel(total, result.open));
-    }
-    async function fetchResults(poll) {
-      if (hostedRoom) return hostedRequest("results", { poll });
-      if (!pollOptions) {
-        const response = await fetch("/questions", { cache: "no-store" });
-        if (!response.ok) throw new Error("questions");
-        pollOptions = Object.fromEntries((await response.json()).map((item) => [item.slide, item]));
-      }
-      const response = await fetch("/question/" + poll, { cache: "no-store" });
-      if (!response.ok) throw new Error("results");
-      const result = await response.json();
-      return { ...result, options: pollOptions[poll]?.options, question: pollOptions[poll]?.question };
-    }
-    async function refreshResults() {
-      clearTimeout(resultsTimer);
-      const poll = activePoll;
-      const slide = slides[current];
-      if (!showResults || !poll || syncedSlide !== slide.id || document.hidden) {
-        if (!showResults || !poll) clearResults();
-      } else {
-        try {
-          const result = await fetchResults(poll);
-          if (poll === activePoll && slide === slides[current] && showResults) renderResults(slide, result);
-        } catch {
-          clearResults();
-        }
-      }
-      resultsTimer = setTimeout(refreshResults, 2000);
-    }
-    if (livePresentation) {
-      resultsToggle.hidden = false;
-      const syncToggle = () => {
-        resultsToggle.textContent = showResults ? "Hide %" : "Show %";
-        resultsToggle.setAttribute("aria-pressed", String(showResults));
-      };
-      syncToggle();
-      resultsToggle.addEventListener("click", () => {
-        showResults = !showResults;
-        localStorage.setItem("stat121-live-results", showResults ? "on" : "off");
-        syncToggle();
-        refreshResults();
-      });
-      refreshResults();
-    }
 
     deck.classList.add("ready");
     controls.hidden = false;

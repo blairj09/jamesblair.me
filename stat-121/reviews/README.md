@@ -19,9 +19,12 @@ keeping goes into the repo after class.
 ## Write the deck
 
 Start from the most recent archived deck, such as
-`stat-121/fall-2026/final-review/index.html`, and keep its structure:
+`stat-121/fall-2026/final-review/index.html`. Reviews use the same drop-in
+polls as any other deck (see "Polls in any slide deck" in
+`stat-121/polls/README.md`), so the deck must load
+`/stat-121/polls/live-deck.js`. Keep this structure:
 
-- Each slide is an `<article class="slide" id="short-slug">`.
+- Each slide has `class="slide"` and an `id="short-slug"`.
 - A slide with a poll has `<form class="poll" data-poll>`, a `<legend>` with the
   question, and one `<button class="choice">` per answer (2 to 6). Mark the right
   answer with `data-correct`.
@@ -31,30 +34,30 @@ Start from the most recent archived deck, such as
 - For a typed answer instead of choices, use
   `<form class="poll" data-poll data-poll-type="text">` with only a `<legend>`.
   Students type up to 40 characters, and the class sees a bar chart or word cloud. Text
-  questions earn no points. The deck's own results code should draw `words`
-  (`[{ text, count }]`) from the presenter results for these slides.
+  questions earn no points.
 - To keep a question live on the next slide, such as an answer walkthrough, add
-  `data-poll-follow="short-slug"` to that slide's `<article>`.
+  `data-poll-follow="short-slug"` to that slide.
 
 Check it:
 
 ```bash
-node scripts/stat-121-review.mjs check stat-121/reviews/drafts/winter-2027-midterm-1.html
+node scripts/live-deck.mjs check stat-121/reviews/drafts/winter-2027-midterm-1.html
 ```
 
 ## Run it in class
 
 ```bash
 export POLL_ADMIN_KEY='…'   # from your password manager
-node scripts/stat-121-review.mjs start stat-121/reviews/drafts/winter-2027-midterm-1.html --title "Midterm 1 review"
+node scripts/live-deck.mjs start stat-121/reviews/drafts/winter-2027-midterm-1.html --title "Midterm 1 review"
 ```
 
-This creates the scored polls and a room, then prints the student link, the
-leaderboard link, and a one-time instructor link. Open the instructor link on the
-presenting computer. Moving between slides opens each question, and
-**Close and reveal** shows the answer and adds that question's points to the
-leaderboard. Need another instructor link? Run
-`node scripts/stat-121-review.mjs link <room id>`.
+Because the deck is in `drafts/`, this uploads it privately, creates the
+scored polls and a room, then prints the student link, the leaderboard link, and
+a one-time instructor link. Open the instructor link on the presenting computer.
+Moving between slides opens each question. The poll bar in the corner has the
+QR code, **Close + reveal** (shows the answer and adds that question's points to
+the leaderboard), and live percentages on the slide. Need another instructor link? Run
+`node scripts/live-deck.mjs link <room id>`.
 
 Scoring: a correct answer earns 100 points if it comes in the moment the
 question appears, falling evenly to 50 at the time limit, then staying at 50.

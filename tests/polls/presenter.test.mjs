@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import polls from '../../api/polls.js';
 import rooms from '../../api/poll-room.js';
 import presenter from '../../api/poll-presenter.js';
+import adminApi from '../../api/poll-admin.js';
 import { redisHarness } from './redis-harness.mjs';
 
 const admin = 'test-instructor-key';
@@ -70,5 +71,42 @@ describe('hosted presenter with any set of review polls', { skip: process.env.PO
     const board = (await call(rooms, 'GET', null, { query: { id: room.id, board: '1' } })).body.leaderboard;
     assert.equal(board[0].name, 'Kai');
     assert.ok(board[0].score >= 99);
+  });
+  test('a public deck provisions without a stored copy and runs on admin sign-in alone', async () => {
+    const text = (await call(polls, 'POST', { action: 'create', type: 'text', question: 'One word?' },
+      { headers: { 'x-poll-admin': admin } })).body;
+    const open = (await call(rooms, 'POST', { title: 'Talk', polls: [text.id] }, { headers: { 'x-poll-admin': admin } })).body;
+    const provision = await call(presenter, 'POST', {
+      code: 'e'.repeat(36), roomToken: open.hostToken, polls: { words: { id: text.id, hostToken: text.hostToken } },
+    }, { query: { room: open.id, action: 'provision' }, headers: { 'x-poll-admin': admin } });
+    assert.equal(provision.status, 200, JSON.stringify(provision.body));
+    const page = await call(presenter, 'GET', null, { query: { room: open.id }, headers: {} });
+    assert.match(String(page.body), /Instructor sign-in/);
+    const signin = await call(adminApi, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
+    const adminCookie = signin.headers['Set-Cookie'].split(';')[0];
+    const run = (action, body) => call(presenter, 'POST', body, { query: { room: open.id, action }, headers: { origin, cookie: adminCookie } });
+    assert.equal((await run('slide', { slide: 'words' })).body.pollSlug, 'words');
+    assert.equal((await call(presenter, 'POST', { slide: 'words' }, { query: { room: open.id, action: 'slide' }, headers: { origin } })).status, 403);
+    assert.equal((await run('control', { poll: 'words', operation: 'display', display: 'pie' })).status, 400);
+    assert.equal((await run('control', { poll: 'words', operation: 'display', display: 'cloud' })).status, 200);
+    const result = (await run('results', { poll: 'words' })).body;
+    assert.equal(result.type, 'text');
+    assert.equal(result.display, 'cloud');
+  });
+  test('the hosted page gives every deck script the response nonce', async () => {
+    const page = await call(presenter, 'GET', null, { query: { room: room.id }, headers: { cookie } });
+    const csp = page.headers['Content-Security-Policy'];
+    const nonce = csp.match(/nonce-([\w-]+)/)[1];
+    assert.match(csp, /'strict-dynamic'/);
+    assert.ok(String(page.body).includes('<aside id="live-panel">'));
+    const linked = await call(presenter, 'POST', {
+      code: 'f'.repeat(36), roomToken: room.hostToken,
+      deck: '<!doctype html><script src="/stat-121/polls/live-deck.js" defer></script><script>1</script>',
+      polls: { method: { id: made.method.id, hostToken: made.method.hostToken } },
+    }, { query: { room: room.id, action: 'provision' }, headers: { 'x-poll-admin': admin } });
+    assert.equal(linked.status, 200);
+    const html = String((await call(presenter, 'GET', null, { query: { room: room.id }, headers: { cookie } })).body);
+    assert.equal((html.match(/<script nonce="[\w-]+"/g) || []).length, 2);
+    assert.ok(nonce);
   });
 });

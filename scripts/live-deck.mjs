@@ -1,25 +1,31 @@
 #!/usr/bin/env node
-// Run a STAT 121 review deck as a live, scored poll room.
+// Run live class polls from any HTML slide deck on jamesblair.me.
 //
-//   POLL_ADMIN_KEY=… node scripts/stat-121-review.mjs start stat-121/reviews/drafts/final.html --title "Final review"
-//   POLL_ADMIN_KEY=… node scripts/stat-121-review.mjs link <room id>
-//   node scripts/stat-121-review.mjs check stat-121/reviews/drafts/final.html
+//   node scripts/live-deck.mjs check <deck.html>
+//   POLL_ADMIN_KEY=… node scripts/live-deck.mjs start <deck.html> --title "Monday · Sampling"
+//   POLL_ADMIN_KEY=… node scripts/live-deck.mjs link <room id>
 //
-// `start` reads every slide that has a poll form, creates one scored poll per
-// slide (the choice marked data-correct is the answer), creates a room for this
-// session's leaderboard, uploads the private presenter deck, and prints a
-// one-time instructor link. `link` prints a fresh instructor link for a room.
-// Room tokens are kept in .stat-121-review/ (git-ignored) so `link` works later.
+// `start` creates one poll per slide that has a poll form and a room that the
+// class joins once (one QR code that follows the slides). Choice polls with a
+// data-correct answer are scored for the room's leaderboard; the rest are
+// opinion polls.
 //
-// Deck markup it reads:
-//   <article class="slide" id="slug"> … <form data-poll [data-poll-question="Short text"] [data-poll-limit="45"]>
+// Public decks (any deck in the repo that is not in a drafts/ folder) are run
+// from their own page: open the printed link while signed in to poll admin.
+// Private decks (drafts, or --private) are uploaded sealed and opened through a
+// one-time hosted presenter link, so answers never sit on a public page. `link`
+// prints a fresh private link. Room tokens are kept in .stat-121-review/ (git-ignored).
+//
+// Deck markup it reads (see stat-121/polls/live-deck.js, which the deck must load):
+//   <section|article|div class="slide" id="slug"> … <form data-poll [data-poll-question="Short text"] [data-poll-limit="45"]>
 //     <legend>Question</legend> <button class="choice" [data-correct]>Answer</button> …
 //   <form data-poll data-poll-type="text"><legend>Question</legend></form> asks for a short typed answer
 //     instead, shown as a bar chart or word cloud. Text questions earn no points.
-//   <article class="slide" id="answer-slide" data-poll-follow="slug"> keeps that poll live on another slide.
+//   <… class="slide" id="answer-slide" data-poll-follow="slug"> keeps that poll live on another slide.
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { relative, resolve, sep } from 'node:path';
 
 const site = process.env.STAT121_SITE || 'https://www.jamesblair.me';
 const stateDir = new URL('../.stat-121-review/', import.meta.url);
@@ -27,15 +33,19 @@ const stateDir = new URL('../.stat-121-review/', import.meta.url);
 const decode = (html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
   .replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-const attr = (tag, name) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1];
+const attr = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
 const clip = (text, max) => (text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text);
 
 export function readDeck(html) {
   const polls = [];
   const follow = {};
-  for (const [article, open] of html.matchAll(/(<article\b[^>]*class="slide[^"]*"[^>]*>)[\s\S]*?<\/article>/g)) {
+  // Each slide runs from its opening tag to the next slide's opening tag.
+  const opens = [...html.matchAll(/<(?:article|section|div)\b[^>]*>/g)]
+    .filter(([tag]) => /\bclass="(?:[^"]*\s)?slide(?:\s[^"]*)?"/.test(tag) && attr(tag, 'id'));
+  for (const [index, match] of opens.entries()) {
+    const open = match[0];
+    const article = html.slice(match.index, opens[index + 1]?.index ?? html.length);
     const slide = attr(open, 'id');
-    if (!slide) continue;
     const followed = attr(open, 'data-poll-follow');
     if (followed) { follow[slide] = followed; continue; }
     const form = article.match(/<form\b[^>]*\bdata-poll\b[^>]*>[\s\S]*?<\/form>/)?.[0];
@@ -58,12 +68,14 @@ export function readDeck(html) {
     if (poll.type === 'text') continue;
     if (poll.options.length < 2 || poll.options.length > 6) problems.push(`${poll.slide}: needs 2 to 6 choices`);
     if (new Set(poll.options.map((o) => o.toLowerCase())).size !== poll.options.length) problems.push(`${poll.slide}: two choices have the same text`);
-    if (poll.correct === null) problems.push(`${poll.slide}: no choice is marked data-correct (it will not be scored)`);
+    if (poll.correct === null) problems.push(`${poll.slide}: no choice is marked data-correct (opinion poll, not scored)`);
   }
   for (const [slide, target] of Object.entries(follow)) {
     if (!polls.some((poll) => poll.slide === target)) problems.push(`${slide}: data-poll-follow names "${target}", which has no poll`);
   }
-  if (!html.includes('id="live-panel"')) problems.push('deck has no live-panel, so the hosted presenter will refuse it');
+  if (!html.includes('/stat-121/polls/live-deck.js') && !html.includes('id="live-panel"')) {
+    problems.push('deck does not load /stat-121/polls/live-deck.js, so it has no live poll controls');
+  }
   return { polls, follow, problems };
 }
 
@@ -86,20 +98,30 @@ function adminKey() {
 
 async function issueLink(state, key) {
   const code = randomBytes(18).toString('hex');
+  const publicLink = state.path ? `${site}${state.path}?room=${state.room.id}` : null;
   await request(`/api/poll-presenter/?room=${state.room.id}&action=provision`, {
     method: 'POST', headers: { 'X-Poll-Admin': key },
     body: { code, roomToken: state.room.hostToken, deck: state.deck, polls: state.polls, follow: state.follow },
   });
-  return `${site}/api/poll-presenter/?room=${state.room.id}#code=${code}`;
+  return publicLink || `${site}/api/poll-presenter/?room=${state.room.id}#code=${code}`;
 }
 
-async function start(file, title) {
+// The deck's public address when it lives in this repo outside a drafts/ folder.
+function publicPath(file) {
+  const path = relative(fileURLToPath(new URL('..', import.meta.url)), resolve(file));
+  if (path.startsWith('..') || path.split(sep).includes('drafts')) return null;
+  return '/' + path.split(sep).join('/').replace(/index\.html$/, '');
+}
+
+async function start(file, title, { forcePrivate = false } = {}) {
   const key = adminKey();
   const deck = await readFile(file, 'utf8');
   const { polls, follow, problems } = readDeck(deck);
-  const blocking = problems.filter((p) => !p.includes('will not be scored'));
+  const blocking = problems.filter((p) => !p.includes('not scored'));
   for (const problem of problems) console.warn('• ' + problem);
-  if (blocking.length) throw new Error('Fix the deck before starting the review.');
+  if (blocking.length) throw new Error('Fix the deck before starting.');
+  if (!polls.length) throw new Error('This deck has no poll slides.');
+  const path = forcePrivate ? null : publicPath(file);
   const created = {};
   for (const poll of polls) {
     const result = await request('/api/polls/', { method: 'POST', headers: { 'X-Poll-Admin': key },
@@ -109,14 +131,17 @@ async function start(file, title) {
   }
   const room = await request('/api/poll-room/', { method: 'POST', headers: { 'X-Poll-Admin': key },
     body: { title, polls: polls.map((poll) => created[poll.slide].id) } });
-  const state = { title, room: { id: room.id, hostToken: room.hostToken }, polls: created, follow, deck };
+  const state = { title, room: { id: room.id, hostToken: room.hostToken }, polls: created, follow, deck: path ? undefined : deck, path };
   await mkdir(stateDir, { recursive: true, mode: 0o700 });
   await writeFile(new URL(room.id + '.json', stateDir), JSON.stringify(state), { mode: 0o600 });
   const link = await issueLink(state, key);
-  console.log(`Created ${polls.length} polls in "${title}".`);
-  console.log(`Students:   ${site}/stat-121/polls/room/?room=${room.id}`);
-  console.log(`Leaderboard: ${site}/stat-121/polls/room/?room=${room.id}&view=leaderboard`);
-  console.log(`Instructor (one-time link, open it on the presenting computer):\n${link}`);
+  const scored = polls.filter((poll) => poll.correct !== null).length;
+  console.log(`Created ${polls.length} polls (${scored} scored) in "${title}".`);
+  console.log(`Students:    ${site}/stat-121/polls/room/?room=${room.id}`);
+  if (scored) console.log(`Leaderboard: ${site}/stat-121/polls/room/?room=${room.id}&view=leaderboard`);
+  console.log(path
+    ? `Instructor (sign in at ${site}/stat-121/polls/admin/ first, then present from):\n${link}`
+    : `Instructor (one-time link, open it on the presenting computer):\n${link}`);
 }
 
 async function link(roomId) {
@@ -133,13 +158,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const poll of polls) console.log(poll.type === 'text' ? `${poll.slide}: free text · ${poll.question}` : `${poll.slide}: ${poll.options.length} choices, answer ${poll.correct === null ? 'none' : String.fromCharCode(65 + poll.correct)} · ${poll.question}`);
       for (const [slide, slug] of Object.entries(follow)) console.log(`${slide} → keeps ${slug} live`);
       for (const problem of problems) console.log('• ' + problem);
-      process.exitCode = problems.length ? 1 : 0;
+      process.exitCode = problems.some((p) => !p.includes('not scored')) ? 1 : 0;
     } else if (command === 'start' && target && rest.includes('--title') && title) {
-      await start(target, title);
+      await start(target, title, { forcePrivate: rest.includes('--private') });
     } else if (command === 'link' && /^[a-f0-9]{24}$/.test(target || '')) {
       await link(target);
     } else {
-      console.log('Usage: stat-121-review.mjs check <deck.html> | start <deck.html> --title "…" | link <room id>');
+      console.log('Usage: live-deck.mjs check <deck.html> | start <deck.html> --title "…" [--private] | link <room id>');
       process.exitCode = 2;
     }
   } catch (error) {

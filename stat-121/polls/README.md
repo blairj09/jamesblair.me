@@ -85,6 +85,36 @@ host page or the admin page) switches every screen to a word cloud and back.
 The admin page lists every answer with a Hide button that removes it from the
 results. Text polls are never scored.
 
+## Polls in any slide deck
+
+Any HTML deck on the site can run live polls: class slides, talks, and reviews.
+
+1. Load the script once, in the deck's `<head>`:
+   `<script src="/stat-121/polls/live-deck.js" defer></script>`
+2. Give each slide `class="slide"` and an `id`. Put a poll on any slide:
+   - Choices: `<form data-poll>` with a `<legend>` question and one
+     `<button type="button" class="choice">` per answer. Add `data-correct` to
+     one choice to score it for the leaderboard, or leave it off for an opinion poll.
+   - Typed answers: `<form data-poll data-poll-type="text">` with a `<legend>`.
+3. Run `node scripts/live-deck.mjs check <deck>`, then
+   `POLL_ADMIN_KEY=… node scripts/live-deck.mjs start <deck> --title "…"`.
+
+For a deck that is already public (in the repo, outside `drafts/`), `start`
+prints the deck's own address with `?room=…`. Sign in at `/stat-121/polls/admin/`
+in the same browser, then open that address. A deck in `drafts/` (or with
+`--private`) is uploaded sealed and opened with a one-time hosted presenter link
+instead, so answers stay off the public site.
+
+While presenting, a small poll bar sits in the bottom corner. It has a full-screen
+QR code, **Open vote**, **Close + reveal**, **Hide %**, a bar chart / word cloud
+switch for typed answers, and a link to the room's projector view. Students scan
+once, and their phones follow the slides. While a poll is open, a small QR code
+stays in the top corner for latecomers. Results are drawn on the slide's own poll.
+The script finds the current slide on its own (decks that hide other slides,
+mark the current one with a class like `is-active`, or scroll). A deck with its
+own navigation can also call `window.livePolls.slide(id)`. Visitors who open the
+deck with `?room=` but aren't signed in see nothing extra.
+
 ## Development and verification
 
 Use `vercel dev` with the three values above in an ignored `.env.local` file.

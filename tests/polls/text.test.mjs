@@ -4,7 +4,7 @@ import polls from '../../api/polls.js';
 import rooms from '../../api/poll-room.js';
 import adminApi from '../../api/poll-admin.js';
 import { cleanAnswer } from '../../api/_text-answers.js';
-import { readDeck } from '../../scripts/stat-121-review.mjs';
+import { readDeck } from '../../scripts/live-deck.mjs';
 import { redisHarness } from './redis-harness.mjs';
 
 const admin = 'test-instructor-key';

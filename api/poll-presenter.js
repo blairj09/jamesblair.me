@@ -57,7 +57,8 @@ if action == 'provision' then
     if verified[slug] then verified['~' .. slide] = slug end
   end
   redis.call('SET', configKey, cjson.encode(verified), 'EX', remaining)
-  redis.call('SET', configKey .. ':deck', input.deck, 'EX', remaining)
+  if type(input.deck) == 'string' then redis.call('SET', configKey .. ':deck', input.deck, 'EX', remaining)
+  else redis.call('DEL', configKey .. ':deck') end
   redis.call('SET', configKey .. ':login:' .. input.codeHash, '1', 'EX', math.min(input.loginLifetime, remaining))
   return cjson.encode({ready=true})
 end
@@ -113,6 +114,8 @@ if action == 'control' then
   if not poll then return cjson.encode({error='missing'}) end
   if input.operation == 'open' then
     poll.open, poll.revealed = true, false
+  elseif input.operation == 'display' then
+    if poll.type == 'text' then poll.display = input.display end
   else
     poll.open, poll.revealed = false, true
     settle(pollKey(poll.id), poll)
@@ -210,9 +213,10 @@ function canPresent(req, room, secret) {
 function page(res, html) {
   const nonce = randomBytes(18).toString('base64url');
   res.setHeader('Content-Security-Policy',
-    `default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self' https://rconnect.byu.edu; frame-ancestors 'none'; form-action 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'`);
+    `default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self' https://rconnect.byu.edu; frame-ancestors 'none'; form-action 'self'; script-src 'nonce-${nonce}' 'strict-dynamic'; style-src 'self' 'nonce-${nonce}'; font-src 'self' https://fonts.gstatic.com; connect-src 'self'`);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  return res.status(200).send(html.replace(/<(script|style)>/g, '<$1 nonce="' + nonce + '">'));
+  // Every inline or linked script and style in the deck gets this response's nonce.
+  return res.status(200).send(html.replace(/<(script|style)(?=[\s>])/g, '<$1 nonce="' + nonce + '"'));
 }
 
 const signinPage = `<!doctype html>
@@ -312,14 +316,15 @@ export default async function handler(req, res) {
   if (action === 'provision') {
     if (!same(req.headers['x-poll-admin'], secret)) return fail(403, 'Instructor access is required.');
     if (!matches(tokenPattern, input.roomToken) || !matches(codePattern, input.code) ||
-        typeof input.deck !== 'string' || !input.deck.startsWith('<!doctype html>') ||
-        !input.deck.includes('id="live-panel"') ||
+        // A public deck (already on the site) sends no copy; a private one is stored sealed.
+        (input.deck !== undefined && (typeof input.deck !== 'string' || !/^<!doctype html>/i.test(input.deck) ||
+          !(input.deck.includes('id="live-panel"') || input.deck.includes('/stat-121/polls/live-deck.js')))) ||
         !validPolls(input.polls) || !validFollow(input.follow, input.polls)) {
       return fail(400, 'Invalid presenter room configuration.');
     }
     data = {
       codeHash: hash(input.code), roomHash: hash(input.roomToken), loginLifetime,
-      deck: sealDeck(input.deck, room, secret),
+      deck: input.deck === undefined ? undefined : sealDeck(input.deck, room, secret),
       follow: input.follow || {},
       polls: Object.fromEntries(Object.keys(input.polls).map((slug) => [slug, {
         id: input.polls[slug].id, hostHash: hash(input.polls[slug].hostToken),
@@ -341,8 +346,9 @@ export default async function handler(req, res) {
       if (typeof input.poll !== 'string' || !slugPattern.test(input.poll)) return fail(400, 'Invalid poll.');
       data = { slug: input.poll };
     } else if (action === 'control') {
-      if (typeof input.poll !== 'string' || !slugPattern.test(input.poll) || !['open', 'reveal'].includes(input.operation)) return fail(400, 'Invalid poll control.');
-      data = { slug: input.poll, operation: input.operation };
+      if (typeof input.poll !== 'string' || !slugPattern.test(input.poll) || !['open', 'reveal', 'display'].includes(input.operation) ||
+          (input.operation === 'display' && !['bars', 'cloud'].includes(input.display))) return fail(400, 'Invalid poll control.');
+      data = { slug: input.poll, operation: input.operation, display: input.display };
     } else {
       return fail(400, 'Unknown instructor action.');
     }
