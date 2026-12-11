@@ -1,5 +1,6 @@
 import { isAdmin } from './poll-admin.js';
 import { LEADERBOARD_LUA } from './_leaderboard.js';
+import { TEXT_LUA } from './_text-answers.js';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const origin = 'https://www.jamesblair.me';
@@ -17,7 +18,7 @@ const matches = (pattern, value) => typeof value === 'string' && pattern.test(va
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' &&
   a.length < 512 && timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
 
-const presenterScript = LEADERBOARD_LUA + `
+const presenterScript = LEADERBOARD_LUA + TEXT_LUA + `
 local action, roomId, input = ARGV[1], ARGV[2], cjson.decode(ARGV[3])
 local roomKey = 'stat121:room:' .. roomId
 local configKey = KEYS[1]
@@ -92,11 +93,16 @@ if action == 'results' then
   local poll = target and pollData(target)
   if not poll then return cjson.encode({error='missing'}) end
   local result = publicPoll(poll)
+  result.question, result.type = poll.question, poll.type or 'choice'
+  if poll.type == 'text' then
+    result.words = textWords(pollKey(poll.id), false)
+    return cjson.encode(result)
+  end
   local counts = {}
   for i = 0, #poll.options - 1 do
     counts[i + 1] = tonumber(redis.call('HGET', pollKey(poll.id), 'c:' .. i) or '0')
   end
-  result.counts, result.options, result.question = counts, poll.options, poll.question
+  result.counts, result.options = counts, poll.options
   if type(poll.correct) == 'number' then result.correct = poll.correct end
   return cjson.encode(result)
 end

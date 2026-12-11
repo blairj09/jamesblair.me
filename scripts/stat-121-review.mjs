@@ -14,6 +14,8 @@
 // Deck markup it reads:
 //   <article class="slide" id="slug"> … <form data-poll [data-poll-question="Short text"] [data-poll-limit="45"]>
 //     <legend>Question</legend> <button class="choice" [data-correct]>Answer</button> …
+//   <form data-poll data-poll-type="text"><legend>Question</legend></form> asks for a short typed answer
+//     instead, shown as a word cloud. Text questions earn no points.
 //   <article class="slide" id="answer-slide" data-poll-follow="slug"> keeps that poll live on another slide.
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -44,11 +46,16 @@ export function readDeck(html) {
     const options = choices.map(([, , text]) => clip(decode(text), 120));
     const correct = choices.findIndex(([, tag]) => /\bdata-correct\b/.test(tag));
     const limit = Number(attr(formTag, 'data-poll-limit')) || undefined;
+    if (attr(formTag, 'data-poll-type') === 'text') {
+      polls.push({ slide, type: 'text', question: clip(question, 240), options: [], correct: null });
+      continue;
+    }
     polls.push({ slide, question: clip(question, 240), options, correct: correct >= 0 ? correct : null, limit });
   }
   const problems = [];
   for (const poll of polls) {
     if (!poll.question) problems.push(`${poll.slide}: no question (add a <legend> or data-poll-question)`);
+    if (poll.type === 'text') continue;
     if (poll.options.length < 2 || poll.options.length > 6) problems.push(`${poll.slide}: needs 2 to 6 choices`);
     if (new Set(poll.options.map((o) => o.toLowerCase())).size !== poll.options.length) problems.push(`${poll.slide}: two choices have the same text`);
     if (poll.correct === null) problems.push(`${poll.slide}: no choice is marked data-correct (it will not be scored)`);
@@ -96,7 +103,8 @@ async function start(file, title) {
   const created = {};
   for (const poll of polls) {
     const result = await request('/api/polls/', { method: 'POST', headers: { 'X-Poll-Admin': key },
-      body: { action: 'create', question: poll.question, options: poll.options, correct: poll.correct, limit: poll.limit } });
+      body: poll.type === 'text' ? { action: 'create', type: 'text', question: poll.question }
+        : { action: 'create', question: poll.question, options: poll.options, correct: poll.correct, limit: poll.limit } });
     created[poll.slide] = { id: result.id, hostToken: result.hostToken };
   }
   const room = await request('/api/poll-room/', { method: 'POST', headers: { 'X-Poll-Admin': key },
@@ -122,7 +130,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     if (command === 'check' && target) {
       const { polls, follow, problems } = readDeck(await readFile(target, 'utf8'));
-      for (const poll of polls) console.log(`${poll.slide}: ${poll.options.length} choices, answer ${poll.correct === null ? 'none' : String.fromCharCode(65 + poll.correct)} · ${poll.question}`);
+      for (const poll of polls) console.log(poll.type === 'text' ? `${poll.slide}: free text, word cloud · ${poll.question}` : `${poll.slide}: ${poll.options.length} choices, answer ${poll.correct === null ? 'none' : String.fromCharCode(65 + poll.correct)} · ${poll.question}`);
       for (const [slide, slug] of Object.entries(follow)) console.log(`${slide} → keeps ${slug} live`);
       for (const problem of problems) console.log('• ' + problem);
       process.exitCode = problems.length ? 1 : 0;

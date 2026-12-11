@@ -73,6 +73,16 @@ Each room is one session with its own scores. The admin page can rename or
 remove players and reset a room's scores. See `stat-121/reviews/README.md` for
 running a full review deck.
 
+## Free-text polls
+
+Tick "Students type a short answer" when creating a poll (on `/stat-121/polls/`
+or the admin page) to ask for a word or short phrase instead of choices. Each
+student answers once, up to 40 characters, checked against the same word list
+as display names. Answers that differ only in case, spacing, or punctuation are
+grouped, and revealed results show as a word cloud, sized by how many students
+gave each answer. The admin page lists every answer with a Hide button that
+removes it from the cloud. Text polls are never scored.
+
 ## Development and verification
 
 Use `vercel dev` with the three values above in an ignored `.env.local` file.

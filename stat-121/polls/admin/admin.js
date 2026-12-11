@@ -57,7 +57,20 @@ function shortDate(iso) {
   return created.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+// A text poll's answers, most common first, each with a control to hide it
+// from (or return it to) the word cloud the class sees.
+function answers(poll) {
+  const words = Array.isArray(poll.words) ? poll.words : [];
+  if (!words.length) return el('p', { class: 'small' }, 'No answers yet.');
+  return el('ul', { class: 'answers' }, ...words.map((word) => el('li', { class: word.hidden ? 'hidden-word' : '' },
+    el('span', {}, word.text),
+    el('b', {}, String(word.count)),
+    el('button', { type: 'button', class: 'secondary',
+      onclick: () => act('text-hide', { id: poll.id, word: word.key, hidden: !word.hidden }) }, word.hidden ? 'Show' : 'Hide'))));
+}
+
 function bars(poll) {
+  if (poll.type === 'text') return answers(poll);
   const total = poll.total || 0;
   return el('div', { class: 'bars' }, ...poll.options.map((option, index) => {
     const count = poll.counts?.[index] || 0;
@@ -80,7 +93,8 @@ function pollCard(poll, liveIn) {
           el('span', { class: 'pill' + (poll.open ? ' open' : '') }, poll.open ? 'Voting open' : 'Closed'),
           poll.revealed && el('span', { class: 'pill revealed' }, 'Results revealed'),
           Number.isInteger(poll.correct) && el('span', { class: 'pill' }, `Scored · ${poll.limit || 60}s`),
-          liveIn.length && el('span', { class: 'pill live' }, 'Live in ' + liveIn.join(', ')),
+          poll.type === 'text' && el('span', { class: 'pill' }, 'Word cloud'),
+          liveIn.length > 0 && el('span', { class: 'pill live' }, 'Live in ' + liveIn.join(', ')),
           el('span', {}, `${poll.total} response${poll.total === 1 ? '' : 's'} · created ${shortDate(poll.expiresAt)}`))),
       el('label', { class: 'select' }, box, 'Select')),
     bars(poll),
@@ -195,10 +209,23 @@ $('#new-poll-toggle').addEventListener('click', () => {
   if (!form.hidden) $('#new-question').focus();
 });
 
+$('#new-text').addEventListener('change', (event) => {
+  $('#choice-fields').hidden = $('#choice-fields').disabled = event.target.checked;
+});
+
 $('#create-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const options = $('#new-options').value.split('\n').map((line) => line.trim()).filter(Boolean);
   try {
+    if ($('#new-text').checked) {
+      await call('create', { type: 'text', question: $('#new-question').value });
+      event.target.reset();
+      $('#choice-fields').hidden = $('#choice-fields').disabled = false;
+      event.target.hidden = true;
+      say('');
+      refresh();
+      return;
+    }
     const letter = $('#new-correct').value.trim().toUpperCase();
     const correct = letter ? letter.charCodeAt(0) - 65 : null;
     if (letter && !(correct >= 0 && correct < options.length)) throw new Error(`Use a letter from A to ${String.fromCharCode(64 + options.length)} for the correct answer.`);

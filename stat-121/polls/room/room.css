@@ -30,3 +30,6 @@ li.correct span::after{content:"  ✓"}
 #board li b{color:var(--muted);font-variant-numeric:tabular-nums}
 #board li:first-child span{color:var(--accent);font-weight:800}
 body.board-only #board h2{font-size:clamp(2.4rem,6vw,5rem);color:var(--accent)}
+.word-cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.15em .6em;min-height:40vh;padding:1.5rem .5rem;line-height:1.15;text-align:center;font-size:clamp(1rem,2.2vw,1.8rem)}
+.word-cloud span{font-weight:750;letter-spacing:-.02em;overflow-wrap:anywhere;transition:font-size .4s ease}
+.cloud-empty{color:var(--muted)}

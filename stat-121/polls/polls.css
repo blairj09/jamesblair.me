@@ -116,3 +116,12 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 20p
 @media (prefers-reduced-motion: reduce) { .bar-fill { transition: none; } }
 .chart-row.correct .chart-label span:first-child { font-weight: 800; }
 .chart-row.correct .chart-label span:first-child::after { content: "  ✓ Correct"; color: #13674d; }
+
+/* Free-text polls */
+.word-cloud { font-size: 1rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15em .6em; min-height: 220px; padding: 24px 8px; line-height: 1.15; text-align: center; }
+.word-cloud span { font-weight: 750; letter-spacing: -.02em; overflow-wrap: anywhere; transition: font-size .4s ease; }
+.cloud-empty { color: var(--muted); font-size: 1rem; }
+.text-answer-count { color: var(--muted); font-size: .85rem; text-align: right; margin: -12px 0 18px; }
+.type-toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 18px; }
+.type-toggle input { width: auto; margin: 0; }
+body.present .word-cloud { font-size: 1.5rem; min-height: 360px; }

@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { POLL_SCRIPT, scoringOf } from './polls.js';
+import { POLL_SCRIPT, pollShape } from './polls.js';
 import { LEADERBOARD_LUA } from './_leaderboard.js';
 import { cleanName } from './_poll-names.js';
+import { RESPONSE_LUA, TEXT_LUA } from './_text-answers.js';
 
 // Instructor dashboard API. Sign in once with POLL_ADMIN_KEY; a signed, HttpOnly
 // cookie then authorizes listing and controlling every poll and room.
@@ -25,7 +26,7 @@ export function isAdmin(req, secret) {
     Number(expires) > Math.floor(Date.now() / 1000) && same(signature, sign('admin.' + expires, secret));
 }
 
-const summaryScript = LEADERBOARD_LUA + `
+const summaryScript = LEADERBOARD_LUA + TEXT_LUA + `
 local out = {}
 for _, key in ipairs(KEYS) do
   local kind = string.match(key, '^stat121:(%a+):')
@@ -33,9 +34,10 @@ for _, key in ipairs(KEYS) do
     local raw = redis.call('HGET', key, 'meta')
     if raw then
       local poll = cjson.decode(raw)
-      local counts = {}
-      for i = 0, #poll.options - 1 do counts[i + 1] = tonumber(redis.call('HGET', key, 'c:' .. i) or '0') end
-      table.insert(out, {kind='poll', id=poll.id, question=poll.question, options=poll.options,
+      local counts, words = {}, nil
+      if poll.type == 'text' then words = textWords(key, true)
+      else for i = 0, #poll.options - 1 do counts[i + 1] = tonumber(redis.call('HGET', key, 'c:' .. i) or '0') end end
+      table.insert(out, {kind='poll', id=poll.id, question=poll.question, options=poll.options, type=poll.type or 'choice', words=words,
         open=poll.open, revealed=poll.revealed, expiresAt=poll.expiresAt, counts=counts,
         correct=poll.correct, limit=poll.limit, room=poll.room, scored=poll.scored,
         total=tonumber(redis.call('HGET', key, 'total') or '0')})
@@ -54,7 +56,7 @@ end
 return cjson.encode(out)
 `;
 
-const controlScript = LEADERBOARD_LUA + `
+const controlScript = LEADERBOARD_LUA + RESPONSE_LUA + `
 local action, input = ARGV[1], cjson.decode(ARGV[2])
 local key = KEYS[1]
 if action == 'room' then
@@ -99,10 +101,13 @@ elseif action == 'reset' then
   unsettle(key, poll)
   local fields = redis.call('HKEYS', key)
   for _, field in ipairs(fields) do
-    local prefix = string.sub(field, 1, 2)
-    if prefix == 'v:' or prefix == 'c:' or prefix == 'p:' or string.sub(field, 1, 3) == 'ms:' then redis.call('HDEL', key, field) end
+    if responseField(field) then redis.call('HDEL', key, field) end
   end
   redis.call('HSET', key, 'total', 0, 'meta', cjson.encode(poll))
+elseif action == 'text-hide' then
+  if poll.type ~= 'text' or redis.call('HEXISTS', key, 'w:' .. input.word) == 0 then return cjson.encode({error='missing'}) end
+  if input.hidden then redis.call('HSET', key, 'h:' .. input.word, '1')
+  else redis.call('HDEL', key, 'h:' .. input.word) end
 elseif action == 'delete' then
   unsettle(key, poll)
   redis.call('DEL', key)
@@ -112,7 +117,7 @@ return cjson.encode({ok=true})
 
 // Leaderboard moderation for one room. Voters are identified by the hashed
 // browser ID that the room's standings report.
-const playerScript = `
+const playerScript = RESPONSE_LUA + `
 local action, input, key = ARGV[1], cjson.decode(ARGV[2]), KEYS[1]
 if redis.call('EXISTS', key) == 0 then return cjson.encode({error='missing'}) end
 local function dropName(voter)
@@ -149,8 +154,7 @@ elseif action == 'scores-reset' then
         poll.open = false
         local pollFields = redis.call('HKEYS', pollKey)
         for _, field in ipairs(pollFields) do
-          local prefix = string.sub(field, 1, 2)
-          if prefix == 'v:' or prefix == 'c:' or prefix == 'p:' or string.sub(field, 1, 3) == 'ms:' then redis.call('HDEL', pollKey, field) end
+          if responseField(field) then redis.call('HDEL', pollKey, field) end
         end
         poll.shownAt = nil
         redis.call('HSET', pollKey, 'total', 0, 'meta', cjson.encode(poll))
@@ -251,16 +255,10 @@ export default async function handler(req, res) {
     const input = bodyOf(req);
 
     if (action === 'create') {
-      const question = typeof input.question === 'string' ? input.question.trim() : '';
-      const options = Array.isArray(input.options) ? input.options.map((x) => typeof x === 'string' ? x.trim() : '').filter(Boolean) : [];
-      if (!question || question.length > 240 || options.length < 2 || options.length > 6 ||
-          options.some((x) => x.length > 120) || new Set(options.map((x) => x.toLowerCase())).size !== options.length) {
-        return fail(400, 'Enter a question and 2–6 different answers.');
-      }
-      const scoring = scoringOf(input, options.length);
-      if (scoring.error) return fail(400, scoring.error);
+      const shape = pollShape(input);
+      if (shape.error) return fail(400, shape.error);
       const id = randomBytes(12).toString('hex');
-      const payload = { id, question, options, open: false, revealed: false, createdAt: Date.now(), ...scoring.value,
+      const payload = { id, ...shape.value, open: false, revealed: false, createdAt: Date.now(),
         expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), hostHash: hash(randomBytes(32).toString('hex')) };
       const result = JSON.parse(await redis(['EVAL', POLL_SCRIPT, 1, 'stat121:poll:' + id, 'create', JSON.stringify(payload), '', '', ttl, Date.now()]));
       if (result.error) return fail(503, 'Please try creating the poll again.');
@@ -325,9 +323,15 @@ export default async function handler(req, res) {
       await redis(['DEL', 'stat121:room:' + input.room, 'stat121:presenter:' + input.room, 'stat121:presenter:' + input.room + ':deck']);
       return res.status(200).json({ ok: true });
     }
-    if (['update', 'reset', 'delete'].includes(action)) {
+    if (['update', 'reset', 'delete', 'text-hide'].includes(action)) {
       if (typeof input.id !== 'string' || !idPattern.test(input.id)) return fail(400, 'Invalid poll.');
       const controls = {};
+      if (action === 'text-hide') {
+        if (typeof input.word !== 'string' || !input.word || input.word.length > 80 || typeof input.hidden !== 'boolean') {
+          return fail(400, 'Invalid word.');
+        }
+        Object.assign(controls, { word: input.word, hidden: input.hidden });
+      }
       if (action === 'update') {
         if (typeof input.open === 'boolean') controls.open = input.open;
         if (typeof input.revealed === 'boolean') controls.revealed = input.revealed;

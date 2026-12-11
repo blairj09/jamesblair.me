@@ -16,6 +16,18 @@ const leet = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a',
 
 const squash = (text) => text.toLowerCase().replace(/[0-9@$!]/g, (c) => leet[c] || c);
 
+// True when text contains a blocked word, including leetspeak, spaced-out
+// letters, and repeated letters.
+export function isOffensive(text) {
+  const plain = squash(text);
+  const joined = plain.replace(/[^a-z]/g, '');
+  const collapsed = joined.replace(/(.)\1+/g, '$1');
+  const words = plain.split(/[^a-z]+/).filter(Boolean);
+  return blocked.some((word) => wholeWordOnly.has(word)
+    ? words.includes(word) || words.includes(word + 's')
+    : joined.includes(word) || collapsed.includes(word));
+}
+
 export function cleanName(value) {
   if (typeof value !== 'string') return { error: 'Enter a display name.' };
   const name = value.normalize('NFKC').replace(/\s+/g, ' ').trim();
@@ -23,13 +35,6 @@ export function cleanName(value) {
   if (!/^[\p{L}\p{N}][\p{L}\p{N} .'_-]*$/u.test(name)) {
     return { error: 'Use letters, numbers, spaces, and . \' _ - only.' };
   }
-  const plain = squash(name);
-  const joined = plain.replace(/[^a-z]/g, '');
-  const collapsed = joined.replace(/(.)\1+/g, '$1');
-  const words = plain.split(/[^a-z]+/).filter(Boolean);
-  const offensive = blocked.some((word) => wholeWordOnly.has(word)
-    ? words.includes(word) || words.includes(word + 's')
-    : joined.includes(word) || collapsed.includes(word));
-  if (offensive) return { error: 'Please choose a different name.' };
-  return { name, key: name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || joined };
+  if (isOffensive(name)) return { error: 'Please choose a different name.' };
+  return { name, key: name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || squash(name).replace(/[^a-z]/g, '') };
 }

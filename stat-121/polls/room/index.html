@@ -6,9 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>STAT 121 Live Poll Room</title>
-  <link rel="stylesheet" href="./room.css?v=20261211-leaderboard">
+  <link rel="stylesheet" href="./room.css?v=20261211-text">
   <script defer src="../vendor/qrcode.js"></script>
-  <script defer src="./room.js?v=20261211-leaderboard"></script>
+  <script defer src="../cloud.js?v=20261211-text"></script>
+  <script defer src="./room.js?v=20261211-text"></script>
 </head>
 <body>
   <header><strong>STAT 121</strong><span id="room-title">Live polls</span><span id="me" hidden></span></header>
@@ -32,6 +33,7 @@
       <h2 id="question"></h2>
       <p id="summary"></p>
       <ol id="choices"></ol>
+      <div id="cloud" hidden aria-label="Word cloud of class answers"></div>
     </section>
     <section id="board" hidden aria-labelledby="board-title">
       <h2 id="board-title">Leaderboard</h2>
