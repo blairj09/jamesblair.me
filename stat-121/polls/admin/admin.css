@@ -49,3 +49,16 @@
 .answers li b { font-variant-numeric: tabular-nums; }
 .answers li button { padding: 5px 10px; font-size: .8rem; }
 .answers li.hidden-word span { text-decoration: line-through; color: var(--muted); }
+
+/* Match the rest of /stat-121 (css/classroom.css): square corners, olive accents. */
+.classroom .card, .classroom .bar, .classroom .room-poll, .classroom .leaderboard li, .classroom .answers li { border-radius: 2px; background: var(--card); }
+.classroom .card.live { border-color: #626a20; box-shadow: 0 0 0 2px var(--citron); }
+.classroom .bar .fill { background: var(--surface); }
+.classroom .room-poll.live { border-color: #626a20; background: var(--surface); }
+.classroom .pill { border-radius: 2px; background: var(--surface); color: var(--ink); }
+.classroom .pill.open { background: #e0f2eb; color: #13674d; }
+.classroom .pill.revealed { background: var(--citron); color: #24251f; }
+.classroom .pill.live { background: #353a22; color: #fff; }
+.classroom .actions .danger, .classroom .leaderboard li .danger { background: var(--card); color: #a3261b; border-color: #efc4bf; }
+.classroom .actions .danger:hover:not(:disabled), .classroom .leaderboard li .danger:hover:not(:disabled) { background: #fbecea; }
+.classroom .actions a { color: #4f541d; }
