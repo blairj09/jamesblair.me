@@ -25,14 +25,16 @@ export function buildBrandCss(tokens) {
   const families = tokens.type.families;
   const styles = tokens.type.groups.flatMap((g) => g.styles.map((s) => ({ ...s, family: s.family ?? g.family })));
 
-  return `/*
+  return `@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap');
+/*
  * James Blair brand sheet. Generated from brand/tokens.json by scripts/build-brand.mjs.
  * Do not edit by hand: change the design system, export tokens.json, run npm run build:brand.
  *
  * The site loads this through css/tokens.css. Open tools link /brand/brand.css with a
  * root-relative URL: proxied under jamesblair.me it resolves here and they pick up the
  * brand through the --tool-* contract; on their own domain it 404s and their neutral
- * defaults stay.
+ * defaults stay. The Archivo import must stay first, so tools that load only this
+ * sheet get the brand font.
  */
 :root, [data-theme="light"] {
 ${theme('light', '  ')}
