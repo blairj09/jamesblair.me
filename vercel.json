@@ -9,6 +9,12 @@
   },
   "redirects": [
     {
+      "source": "/:path((?!sw\\.js$).*)",
+      "has": [{ "type": "host", "value": "jamesblair.me" }],
+      "destination": "https://www.jamesblair.me/:path",
+      "permanent": false
+    },
+    {
       "source": "/intro",
       "destination": "/stat-121/intro/",
       "permanent": true
