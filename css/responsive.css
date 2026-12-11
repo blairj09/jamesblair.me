@@ -68,7 +68,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .project-carousel { scroll-behavior: auto; } }
 @media (max-width: 760px) {
-  .talk-row { grid-template-columns: minmax(0,1fr) 22px; gap: 18px 12px; }
-  .talk-row .talk-thumb { grid-column: 1/-1; }
+  .talk-row, .thumb-row { grid-template-columns: minmax(0,1fr) 22px; gap: 18px 12px; }
+  .talk-row .talk-thumb, .thumb-row .row-thumb { grid-column: 1/-1; }
 }
-@media (prefers-reduced-motion: reduce) { .talk-row:hover .talk-thumb { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .talk-row:hover .talk-thumb, .thumb-row:hover .row-thumb { transform: none; } }
