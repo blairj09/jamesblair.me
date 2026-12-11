@@ -6,13 +6,17 @@
 // the answer by watching scores move.
 
 export const DEFAULT_LIMIT = 60;
+export const BASE_POINTS = 10;
+export const SPEED_BONUS = 5;
 
-// Points for a correct answer: 1000 the moment the question is shown, falling
-// linearly to 500 at `limit` seconds, then 500 after that. Wrong answers get 0.
+// Points for a correct answer: 10, plus a speed bonus of up to 5 that falls
+// evenly to 0 over `limit` seconds from when the question is shown. Wrong
+// answers get 0. Correctness drives the standings; speed separates players
+// who got the same questions right.
 export function pointsFor(correct, elapsedMs, limitSeconds = DEFAULT_LIMIT) {
   if (!correct) return 0;
   const fraction = Math.max(0, 1 - elapsedMs / (limitSeconds * 1000));
-  return Math.round(500 + 500 * fraction);
+  return Math.round(BASE_POINTS + SPEED_BONUS * fraction);
 }
 
 // Lua helpers. Room hash fields: p:<voter> name, n:<name key> voter,
@@ -23,7 +27,7 @@ export const LEADERBOARD_LUA = `
 local function pointsFor(correct, elapsed, limit)
   if not correct then return 0 end
   local fraction = math.max(0, 1 - elapsed / (limit * 1000))
-  return math.floor(500 + 500 * fraction + 0.5)
+  return math.floor(${BASE_POINTS} + ${SPEED_BONUS} * fraction + 0.5)
 end
 local function scorePoll(pollKey, poll, sign)
   if type(poll.room) ~= 'string' or type(poll.correct) ~= 'number' then return end
