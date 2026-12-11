@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#24251f">
+  <meta name="description" content="A 30-minute STAT 121 final exam review for Fall 2026.">
+  <title>STAT 121 Final Review, Fall 2026</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ground: #24251f;
+      --surface: #353a22;
+      --ink: #f3f3e9;
+      --muted: #d3d6bb;
+      --accent: #e8ed62;
+      --line: #63664f;
+      --feedback: #f3c1a8;
+      --gutter: clamp(1.15rem, 5vw, 6rem);
+      --text: clamp(1.18rem, 2.03vw, 2.18rem);
+      --small: clamp(1rem, 1.45vw, 1.5rem);
+      font-family: Archivo, Arial, sans-serif;
+      background: var(--ground);
+      color: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, a { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+    button:disabled { opacity: .36; cursor: default; }
+    [hidden] { display: none !important; }
+    h1, h2, h3, p, ol, dl, figure { margin: 0; }
+    h1, h2 { font-weight: 800; line-height: .98; letter-spacing: -.04em; text-wrap: balance; }
+    h1 { font-size: clamp(4rem, 10.9vw, 12rem); max-width: 11ch; }
+    h2 { font-size: clamp(2.8rem, 6.4vw, 7rem); }
+    h3 { font-size: inherit; }
+    strong { font-weight: 750; }
+    mark { background: transparent; color: var(--accent); }
+    .deck { min-height: 100svh; }
+    .deck.ready { height: 100svh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .topbar, .controls {
+      display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+      padding: .75rem var(--gutter); color: var(--muted);
+      font-size: clamp(.82rem, 1.1vw, 1.12rem);
+    }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .wordmark { color: var(--ink); font-weight: 800; letter-spacing: -.03em; }
+    .section-name { text-align: right; }
+    .topbar__tools, .shiny-panel__bar { display: flex; align-items: center; gap: .65rem; }
+    .topbar__tools { justify-content: flex-end; }
+    .shiny-toggle { white-space: nowrap; }
+    .workbench { min-height: 0; }
+    .ready .workbench { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .ready.support-open .workbench { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
+    .stage { min-height: 0; }
+    .ready .stage { overflow: auto; touch-action: pan-y; }
+    .shiny-panel {
+      min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr);
+      border-left: 1px solid var(--line); background: var(--surface);
+    }
+    .shiny-panel__bar { justify-content: space-between; flex-wrap: wrap; padding: .45rem .75rem; font-size: .88rem; }
+    .shiny-panel__bar a { color: var(--accent); }
+    .shiny-panel iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; color-scheme: light; }
+    .support-open .slide {
+      --gutter: clamp(1rem, 2.15vw, 2.6rem);
+      --text: clamp(1.03rem, 1.48vw, 1.45rem);
+      --small: clamp(.9rem, 1.15vw, 1.14rem);
+      align-content: start;
+    }
+    .support-open .slide__inner { gap: .75rem; }
+    .support-open .slide { padding-block: 1rem; }
+    .slide:has(.scenario) { padding-block: clamp(1rem, 2.6vh, 2.4rem); }
+    .slide:has(.scenario) .slide__inner { gap: clamp(.7rem, 2vh, 1.5rem); }
+    .support-open .two-col { grid-template-columns: 1fr; gap: 1rem; }
+    .support-open h1 { font-size: clamp(3rem, 6vw, 6.5rem); }
+    .support-open h2 { font-size: clamp(2.25rem, 4.1vw, 3.65rem); }
+    .support-open .formula { font-size: clamp(1.4rem, 2.25vw, 2.45rem); }
+    .support-open .stats dd { font-size: clamp(1rem, 1.85vw, 2.1rem); }
+    .poll-actions { display: flex; gap: .35rem; flex-wrap: wrap; }
+    .poll-actions button { padding: .25rem .5rem; }
+    .room-status { min-width: 8rem; color: var(--muted); }
+    .slide { min-height: 100%; padding: clamp(1.3rem, 4vh, 4rem) var(--gutter); display: grid; align-content: center; }
+    .slide + .slide { border-top: 1px solid var(--line); }
+    .ready .slide + .slide { border-top: 0; }
+    .slide__inner { display: grid; gap: clamp(.95rem, 2.8vh, 2.1rem); width: min(100%, 95rem); margin-inline: auto; }
+    .body ol, ol.body { padding-left: 1.18em; }
+    .cover { background: var(--accent); color: var(--ground); }
+    .cover-note { font-size: var(--small); }
+    .cover .eyebrow, .cover .subtitle { color: var(--ground); }
+    .cover .subtitle { font-size: var(--text); }
+    .eyebrow {
+      color: var(--accent); font-size: var(--small); font-weight: 750;
+      letter-spacing: .035em;
+    }
+    .body { font-size: var(--text); line-height: 1.28; max-width: 50ch; }
+    .small { font-size: var(--small); line-height: 1.3; color: var(--muted); }
+    .source { color: var(--accent); font-size: var(--small); font-weight: 750; line-height: 1.2; }
+    .app-steps { font-size: var(--small); }
+    .app-path { max-width: 76ch; }
+    .table-note { margin-top: .5rem; }
+    .two-col {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start; gap: clamp(1.1rem, 4vw, 4rem);
+    }
+    .ruled {
+      display: grid; gap: .66em; padding-top: .6em; border-top: 1px solid var(--line);
+      font-size: var(--text); line-height: 1.25;
+    }
+    .ruled ol { padding-left: 1.14em; }
+    .ruled li + li { margin-top: .38em; }
+    .stats { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7em; }
+    .stats div { border-top: 1px solid var(--line); padding-top: .4em; }
+    .stats dt { font-size: var(--small); color: var(--muted); }
+    .stats dd { margin: .1em 0 0; font-size: clamp(1.8rem, 3.3vw, 4rem); color: var(--accent); font-weight: 800; }
+    .math { font-variant-numeric: lining-nums tabular-nums; }
+    .formula {
+      padding-block: .26em .31em; border-block: 1px solid var(--line); font-weight: 750;
+      color: var(--accent); font-size: clamp(1.55rem, 3.8vw, 4.35rem); line-height: 1.15;
+    }
+    .label { font-size: var(--small); font-weight: 750; color: var(--accent); }
+    .poll { display: grid; gap: .68rem; }
+    .poll legend { padding: 0; margin-bottom: .55rem; font-weight: 750; font-size: clamp(1.02rem, 1.55vw, 1.7rem); line-height: 1.22; }
+    .support-open .poll legend { font-size: clamp(.98rem, 1.25vw, 1.35rem); }
+    .poll .scenario { margin-bottom: .2rem; }
+    .poll fieldset { border: 0; min-width: 0; padding: 0; margin: 0; }
+    .choices { display: grid; gap: .42rem; margin-top: .35rem; }
+    .choice, .switch {
+      border: 1px solid var(--line); background: transparent; text-align: left;
+      padding: .38em .58em; font-size: var(--small); line-height: 1.2;
+    }
+    .choice:hover, .switch:hover { border-color: var(--accent); }
+    .choice[aria-pressed="true"], .switch[aria-pressed="true"] { background: var(--accent); color: var(--ground); border-color: var(--accent); }
+    .choice b { display: inline-block; min-width: 1.45em; }
+    .choice.live-result { position: relative; overflow: hidden; display: flex; align-items: center; gap: .6em; }
+    .choice.live-result > .live-text { position: relative; flex: 1; }
+    .live-bar { position: absolute; inset: 0 auto 0 0; width: 0; background: rgba(232, 237, 98, .28); transition: width .6s ease; pointer-events: none; }
+    .choice[aria-pressed="true"] .live-bar { background: rgba(36, 37, 31, .22); }
+    .live-pct { position: relative; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); min-width: 3.2ch; text-align: right; }
+    .choice[aria-pressed="true"] .live-pct { color: var(--ground); }
+    .live-count { color: var(--muted); font-size: var(--small); font-variant-numeric: tabular-nums; }
+    .live-count b { color: var(--accent); }
+    .live-results { display: grid; gap: .42rem; padding-top: .6em; border-top: 2px solid var(--accent); font-size: var(--small); }
+    #live-panel { grid-template-rows: auto auto minmax(0, 1fr); }
+    #live-results-slot .live-results { padding: .7rem .9rem .8rem; border-top: 0; border-bottom: 1px solid var(--line); font-size: clamp(.95rem, 1.2vw, 1.2rem); }
+    .live-results__title { font-weight: 750; line-height: 1.25; }
+    .live-results__row { position: relative; overflow: hidden; display: flex; align-items: center; gap: .6em; border: 1px solid var(--line); padding: .38em .58em; line-height: 1.2; }
+    .live-results__row > .live-text { position: relative; flex: 1; }
+    .scenario { font-size: var(--small); line-height: 1.32; color: var(--muted); max-width: 82ch; border-left: 3px solid var(--accent); padding: .1em 0 .1em .75em; }
+    .scenario b { color: var(--ink); }
+    .support-open .scenario { font-size: clamp(.78rem, .95vw, .95rem); line-height: 1.28; }
+    .support-open .slide h2 { font-size: clamp(1.8rem, 3.4vw, 3.4rem); }
+    .response { min-height: 2.7em; color: var(--muted); font-size: var(--small); line-height: 1.25; }
+    .response[data-state="correct"] { color: var(--accent); }
+    .response[data-state="retry"] { color: var(--feedback); }
+    .explorer { display: grid; gap: .55em; }
+    .switches { display: flex; flex-wrap: wrap; gap: .4em; }
+    table {
+      width: 100%; border-collapse: collapse; text-align: center; font-size: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    caption { text-align: left; color: var(--muted); font-size: var(--small); padding-bottom: .6rem; }
+    th, td { padding: .24em .34em; border-bottom: 1px solid var(--line); }
+    th[scope="row"] { text-align: left; }
+    thead th { color: var(--muted); font-size: var(--small); }
+    tfoot { color: var(--muted); }
+    .highlight { background: var(--surface); color: var(--ink); }
+    .numerator { background: var(--accent); color: var(--ground); font-weight: 800; }
+    .denominator { outline: 2px solid var(--accent); outline-offset: -2px; color: var(--accent); font-weight: 800; }
+    .controls { border-top: 1px solid var(--line); }
+    .controls[hidden] { display: none; }
+    .controls__buttons { display: flex; gap: .4rem; }
+    .nav, .fullscreen, .shiny-toggle {
+      padding: .48em .75em; border: 1px solid var(--line); background: transparent;
+      min-height: 2.45em; white-space: nowrap;
+    }
+    .nav:hover:not(:disabled), .fullscreen:hover, .shiny-toggle:hover { border-color: var(--accent); color: var(--accent); }
+    .nav--next:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--ground); font-weight: 750; }
+    .nav--next:hover:not(:disabled) { color: var(--ground); filter: brightness(1.08); }
+    .counter { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .screen-reader {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+    @media (max-width: 700px) {
+      .two-col { grid-template-columns: 1fr; }
+      .slide { align-content: start; }
+      .cover { align-content: center; }
+      .fullscreen { display: none; }
+      .ready.support-open .workbench { grid-template-columns: 1fr; grid-template-rows: minmax(0, 44fr) minmax(0, 56fr); }
+      .shiny-panel { border-left: 0; border-top: 1px solid var(--line); }
+      .section-name { display: none; }
+    }
+    @media (max-height: 720px) and (min-width: 701px) {
+      :root { --text: clamp(1.12rem, min(2vw, 4.25vh), 1.72rem); --small: clamp(.92rem, min(1.43vw, 3vh), 1.25rem); }
+      h2 { font-size: clamp(2.4rem, min(6vw, 9.6vh), 5.7rem); }
+      .slide__inner { gap: .85rem; }
+      .slide { padding-block: 1.1rem; }
+    }
+    @media print {
+      :root { color-scheme: dark; print-color-adjust: exact; font-size: 11px; }
+      .deck.ready, .ready .workbench, .ready .stage { display: block; height: auto; overflow: visible; }
+      .controls, .topbar, .shiny-panel { display: none !important; }
+      .slide[hidden] { display: grid !important; }
+      .slide { min-height: 88vh; break-inside: avoid; break-after: page; }
+      .slide:last-child { break-after: auto; }
+      @page { size: landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <header class="topbar">
+      <span class="wordmark">STAT 121</span>
+      <div class="topbar__tools">
+        <span class="section-name">Fall 2026</span>
+        <button class="nav" id="presenter-signout" type="button" hidden>Sign out</button>
+        <button class="shiny-toggle" id="results-toggle" type="button" aria-pressed="true" hidden>Hide %</button>
+        <button class="shiny-toggle" id="live-toggle" type="button" aria-controls="live-panel" aria-expanded="false" hidden>Live polls</button>
+        <button class="shiny-toggle" type="button" aria-controls="shiny-panel" aria-expanded="false" hidden>Show Shiny</button>
+      </div>
+    </header>
+
+    <div class="workbench">
+      <div class="stage" id="slides">
+      <article class="slide cover" id="start" data-section="0–2 min / Warm-up" aria-labelledby="start-title">
+        <div class="slide__inner">
+          <p class="eyebrow">BYU · Fall 2026</p>
+          <h1 id="start-title">Final exam review</h1>
+          <p class="subtitle">Selected questions from Practice Finals A and B</p>
+          <p class="cover-note">30 minutes of discussion, with live Shiny demos.</p>
+        </div>
+      </article>
+
+      <article class="slide" id="method" data-section="0–2 min / Warm-up" aria-labelledby="method-title">
+        <div class="slide__inner">
+          <h2 id="method-title">Which test fits?</h2>
+          <p class="small">Choose on your own. Then compare the type of response and the number of groups with a neighbor.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <p class="source">Practice Final B · Q63</p>
+              <p class="scenario"><b>Dungeons &amp; Dragons dataset.</b> The course app’s DnD dataset contains 10,000 randomly generated DnD characters with all their ability stats, including the extra points each race adds. We want to know whether intelligence differs among the common races.</p>
+              <fieldset>
+                <legend>What statistical method should be used to answer the question: are there any differences in average intelligence scores among the different common DnD races?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="A two-sample t-test compares two means. This question has more than two groups.">Two-sample t-test</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. Intelligence score is quantitative, and ANOVA compares the population means across all the groups.">ANOVA</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="A chi-square test of independence uses two categorical variables. Intelligence score is quantitative.">Chi-square test</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">Before voting, name the response variable and count the groups.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="method-sleep" data-section="0–2 min / Warm-up" aria-labelledby="method-sleep-title">
+        <div class="slide__inner">
+          <h2 id="method-sleep-title">Which test fits?</h2>
+          <p class="small">Choose on your own. Then compare the type of response and the number of groups with a neighbor.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <p class="source">Practice Final A · Q65</p>
+              <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+              <fieldset>
+                <legend>What statistical method should be used to answer the question: is there a difference between students and non-students in the proportion who get less than 6 hours of sleep?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. The response is under 6 hours, yes or no. The question asks whether the two population proportions differ.">Two-proportion z-test</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="An interval estimates how large the difference is. This question asks whether there is a difference.">Two-proportion z-interval</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The practice exam uses a two-proportion z-test for this particular yes/no cutoff. Its next item uses chi-square for the full three-category sleep variable.">Chi-square test</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">Is the response a mean or a proportion? Are we testing or estimating?</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="shuttle" data-section="2–9 min / Through Midterm 1" aria-labelledby="shuttle-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q67</p>
+          <h2 id="shuttle-title">Cuckoo egg lengths</h2>
+          <p class="scenario"><b>Cuckoo Birds dataset.</b> The common cuckoo does not build its own nest. It lays its eggs in another bird’s nest, and each cuckoo always picks the same species as a “foster parent.” Researchers want to test whether the type of foster parent explains the average length of the cuckoo eggs.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>Two-sample <i>t</i>-test, <strong>sparrow hosts minus pipit hosts</strong>: observed difference 0.8225 mm, <i>t</i> = 2.8103. How do we interpret 2.8103?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. A test statistic counts how many standard errors the sample estimate is from the null value.">The observed difference of 0.8225 mm is 2.8103 standard errors above the hypothesized difference of 0.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The sample difference is 0.8225 mm. The t statistic has no units: it counts standard errors.">The population difference in mean egg length is 2.8103 mm.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The statistic compares the sample estimate with the hypothesized value of 0, not with the population difference.">The population difference is 2.8103 standard errors above the sample difference.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That describes a probability. The t statistic is a distance in standard errors, and neither number is the chance the null is true.">There is a 2.8103% chance the null hypothesis is true.</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled app-steps">
+              <p class="label">Run it in Shiny</p>
+              <p class="small"><strong>Analysis for Means → Two Means → Cuckoo Birds</strong>. Use <strong>Length</strong>, Group 1 <strong>hedge_sparrow</strong>, Group 2 <strong>mdw_pippit</strong>. Proceed to EDA, then Statistical Inference, and choose <strong>Not Equal To</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="p-value" data-section="2–9 min / Through Midterm 1" aria-labelledby="p-value-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q67–68</p>
+          <h2 id="p-value-title">What does <i>p</i> = 0.0068 mean?</h2>
+          <p class="scenario"><b>Cuckoo Birds dataset.</b> The common cuckoo does not build its own nest. It lays its eggs in another bird’s nest, and each cuckoo always picks the same species as a “foster parent.” Researchers want to test whether the type of foster parent explains the average length of the cuckoo eggs.</p>
+          <div class="two-col">
+            <div class="ruled">
+              <p class="label">Test statistic</p>
+              <p>The observed difference of <mark>0.8225 mm</mark> is <mark>2.8103 standard errors above</mark> the hypothesized difference of zero.</p>
+            </div>
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>The two-sided p-value for comparing mean egg length (sparrow hosts minus pipit hosts) is 0.0068. How do we interpret this number?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. For a two-sided test, count results at least as extreme in either direction.">If the population means are equal, the chance of a difference this extreme or more extreme is 0.0068.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The probability calculation starts by assuming equal population means.">If the population means differ, the chance of a difference this extreme or more extreme is 0.0068.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The p-value is a probability about the test result under the null.">There is a 0.68% chance the population means are equal.</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="type-i" data-section="2–9 min / Through Midterm 1" aria-labelledby="type-i-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q67–68 · Shiny output</p>
+          <h2 id="type-i-title">The two-means output</h2>
+          <p class="scenario"><b>Cuckoo Birds dataset.</b> The common cuckoo does not build its own nest. It lays its eggs in another bird’s nest, and each cuckoo always picks the same species as a “foster parent.” Researchers want to test whether the type of foster parent explains the average length of the cuckoo eggs.</p>
+          <dl class="stats math">
+            <div><dt>Difference in means</dt><dd>0.8225 mm</dd></div>
+            <div><dt><i>t</i> statistic</dt><dd>2.8103</dd></div>
+            <div><dt>Two-sided <i>p</i>-value</dt><dd>0.0068</dd></div>
+          </dl>
+          <p class="body">At α = 0.05, <mark>reject H<sub>0</sub></mark>. There is evidence that mean cuckoo egg length differs between the two host groups.</p>
+          <p class="small">The app also reports a 95% interval of (0.2364, 1.4086) mm for sparrow minus pipit. Its endpoints are both above zero.</p>
+        </div>
+      </article>
+
+      <article class="slide" id="commute-long" data-section="9–17 min / Between the midterms" aria-labelledby="commute-long-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q49</p>
+          <h2 id="commute-long-title">Which total goes below?</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <div><table>
+              <caption>Sleep Deprivation · observed counts from Shiny</caption>
+              <thead><tr><th scope="col">Student?</th><th scope="col">&lt;6 hr</th><th scope="col">6–8 hr</th><th scope="col">&gt;8 hr</th><th scope="col">Total</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">No</th><td>104</td><td>499</td><td>192</td><td>795</td></tr>
+                <tr><th scope="row">Yes</th><td>95</td><td>133</td><td>64</td><td>292</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td>199</td><td>632</td><td>256</td><td>1087</td></tr></tfoot>
+            </table></div>
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>In the sample, what proportion of students get more than 8 hours of sleep per night?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. “Of students” means the denominator is the 292 students. 64/292 ≈ 0.2192.">64/292</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="256 is everyone who sleeps more than 8 hours. That answers “what share of long sleepers are students?”">64/256</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="1087 is the whole sample. The question is only about students.">64/1087</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the share of the whole sample sleeping more than 8 hours.">256/1087</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+          </div>
+          <p class="small app-path"><strong>Shiny:</strong> Analysis For Proportions → Chi-Square → Sleep Deprivation. Row <strong>Student</strong>, column <strong>Sleep</strong>. In EDA, choose <strong>Two Way Table of Counts</strong>.</p>
+        </div>
+      </article>
+
+      <article class="slide" id="commute" data-section="9–17 min / Between the midterms" aria-labelledby="commute-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q50</p>
+          <h2 id="commute-title">Which total goes below?</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <div><table>
+              <caption>Sleep Deprivation · observed counts from Shiny</caption>
+              <thead><tr><th scope="col">Student?</th><th scope="col">&lt;6 hr</th><th scope="col">6–8 hr</th><th scope="col">&gt;8 hr</th><th scope="col">Total</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">No</th><td>104</td><td>499</td><td>192</td><td>795</td></tr>
+                <tr><th scope="row">Yes</th><td>95</td><td>133</td><td>64</td><td>292</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td>199</td><td>632</td><td>256</td><td>1087</td></tr></tfoot>
+            </table></div>
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>In the sample, what proportion of people who sleep less than 6 hours are students?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="292 is the number of students. The question restricts to people who sleep under 6 hours.">95/292</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="1087 is the whole sample. The question restricts to people who sleep under 6 hours.">95/1087</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. Among the 199 people who sleep under 6 hours, 95 are students. 95/199 ≈ 0.477.">95/199</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the share of the whole sample sleeping under 6 hours.">199/1087</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="commute-mid" data-section="9–17 min / Between the midterms" aria-labelledby="commute-mid-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q51</p>
+          <h2 id="commute-mid-title">Which total goes below?</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <div><table>
+              <caption>Sleep Deprivation · observed counts from Shiny</caption>
+              <thead><tr><th scope="col">Student?</th><th scope="col">&lt;6 hr</th><th scope="col">6–8 hr</th><th scope="col">&gt;8 hr</th><th scope="col">Total</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">No</th><td>104</td><td>499</td><td>192</td><td>795</td></tr>
+                <tr><th scope="row">Yes</th><td>95</td><td>133</td><td>64</td><td>292</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td>199</td><td>632</td><td>256</td><td>1087</td></tr></tfoot>
+            </table></div>
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>In the sample, what proportion of people sleep between 6 and 8 hours?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. No condition, so use the whole sample: 632/1087 ≈ 0.581.">632/1087</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the share of students who sleep 6–8 hours.">133/292</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the share of non-students who sleep 6–8 hours.">499/795</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the share of 6–8 hour sleepers who are students.">133/632</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="denominators" data-section="9–17 min / Between the midterms" aria-labelledby="denominator-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q49–51</p>
+          <h2 id="denominator-title">The reference group</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <table id="denominator-table">
+              <caption>Sleep Deprivation · observed counts</caption>
+              <thead><tr><th scope="col">Student?</th><th scope="col">&lt;6 hr</th><th scope="col">6–8 hr</th><th scope="col">&gt;8 hr</th><th scope="col">Total</th></tr></thead>
+              <tbody>
+                <tr><th scope="row" data-cell="no-label">No</th><td data-cell="no-short">104</td><td data-cell="no-mid">499</td><td data-cell="no-long">192</td><td>795</td></tr>
+                <tr><th scope="row" data-cell="yes-label">Yes</th><td data-cell="yes-short">95</td><td data-cell="yes-mid">133</td><td data-cell="yes-long">64</td><td data-cell="student-total">292</td></tr>
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th><td data-cell="short-total">199</td><td data-cell="mid-total">632</td><td>256</td><td data-cell="all-total">1087</td></tr></tfoot>
+            </table>
+            <div class="explorer ruled">
+              <div class="switches" role="group" aria-label="Choose a proportion to calculate">
+                <button type="button" class="switch" data-probability="longStudent" aria-pressed="false">Over 8 hours given student</button>
+                <button type="button" class="switch" data-probability="studentShort" aria-pressed="false">Student given under 6 hours</button>
+                <button type="button" class="switch" data-probability="midOverall" aria-pressed="false">6–8 hours overall</button>
+              </div>
+              <p id="table-calculation" class="formula math" aria-live="polite">Choose a proportion.</p>
+              <p id="table-explanation" class="small"></p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="commute-interval" data-section="9–17 min / Between the midterms" aria-labelledby="commute-interval-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q57</p>
+          <h2 id="commute-interval-title">Student status and sleep</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>Assume the p-value is 0.04. At α = 0.05, what is the conclusion of the χ² test of independence?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. 0.04 &lt; 0.05, so reject H₀ and conclude the variables are associated.">Reject the null. There is a relationship between student status and sleep.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Rejecting H₀ (no relationship) means we conclude there is a relationship.">Reject the null. There is no relationship between student status and sleep.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="0.04 is below 0.05, so we reject.">Fail to reject the null. There is a relationship between student status and sleep.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="0.04 is below 0.05, so we reject. Also, failing to reject never proves no relationship.">Fail to reject the null. There is no relationship between student status and sleep.</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">Compare the p-value with α. What does H<sub>0</sub> say about student status and sleep?</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="commute-cell" data-section="9–17 min / Between the midterms" aria-labelledby="commute-cell-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q58</p>
+          <h2 id="commute-cell-title">Student status and sleep</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>What cell contributed most to the overall χ² test? In other words, which cell has the most difference between observed and expected cell counts?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the Chi-square Component Table. Another cell has a much larger (O − E)²/E.">Student = No, &lt;6 hr</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the Chi-square Component Table. Another cell has a much larger (O − E)²/E.">Student = No, 6–8 hr</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the Chi-square Component Table. Another cell has a much larger (O − E)²/E.">Student = No, &gt;8 hr</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. Observed 95 vs. expected 53.46. Its component (O − E)²/E = 32.28 is the largest.">Student = Yes, &lt;6 hr</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the Chi-square Component Table. Another cell has a much larger (O − E)²/E.">Student = Yes, 6–8 hr</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the Chi-square Component Table. Another cell has a much larger (O − E)²/E.">Student = Yes, &gt;8 hr</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">In Shiny, select <strong>Proceed to Statistical Inference</strong>. Find the <strong>Chi-square Component Table</strong>.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="commute-answers" data-section="9–17 min / Between the midterms" aria-labelledby="commute-answers-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q57–58</p>
+          <h2 id="commute-answers-title">Decision and cell contribution</h2>
+          <p class="scenario"><b>Sleep Deprivation dataset.</b> In a random sample of all Provo residents, researchers recorded whether each person was a student and how many hours of sleep they got per night (less than 6, between 6 and 8, or more than 8). Is there a relationship between student status and sleep?</p>
+          <div class="two-col">
+            <div class="ruled">
+              <p class="label">Q57 · Given <i>p</i> = 0.04</p>
+              <p><mark>Reject H<sub>0</sub>.</mark> There is evidence of an association between student status and sleep category.</p>
+              <p class="small">For the actual dataset, Shiny reports χ² = 55.4847 and displays the very small p-value as 0.</p>
+            </div>
+            <div class="ruled">
+              <p class="label">Q58 · Largest component</p>
+              <p><mark>Student = Yes, Sleep &lt;6 hours.</mark> Observed 95, expected 53.46.</p>
+              <p class="math">Shiny calculates (O − E)² / E = <strong>32.2838</strong> for that cell.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="score-model" data-section="17–28 min / After Midterm 2" aria-labelledby="score-model-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q25</p>
+          <h2 id="score-model-title">Predicting penguin body mass</h2>
+          <p class="scenario"><b>Penguins dataset.</b> Ecologists at Palmer Station, Antarctica want to explain penguin body mass (important for winter survival) using species (Gentoo and Adelie may differ from others), bill length, bill depth, sex and flipper length. Treat the data as a random sample from a large population of penguins.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>What is your predicted body mass for a <strong>male Gentoo</strong> penguin with 40 mm bill length, 23 mm bill depth and 225 mm flipper length? If calculating body mass is inappropriate, input −999.</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the inputs first. The 23 mm bill depth exceeds the observed maximum of 21.5 mm, so this would extrapolate.">Use the model's predicted body mass</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. The 23 mm bill depth is above the largest bill depth in the data (21.5 mm). Predicting would be extrapolation.">−999: predicting is inappropriate</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled app-steps">
+              <p class="label">Fit the model in Shiny</p>
+              <ol>
+                <li><strong>Regression → Multi Linear Regression → Penguins</strong>.</li>
+                <li>Response <strong>body_mass_g</strong>. Predictors: bill length, bill depth, flipper length, sex, Adelie and Gentoo.</li>
+                <li>Continue through Regression Analysis, then choose <strong>Proceed to Predictions</strong>.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="score-adelie" data-section="17–28 min / After Midterm 2" aria-labelledby="score-adelie-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q26</p>
+          <h2 id="score-adelie-title">Predicting penguin body mass</h2>
+          <p class="scenario"><b>Penguins dataset.</b> Ecologists at Palmer Station, Antarctica want to explain penguin body mass (important for winter survival) using species (Gentoo and Adelie may differ from others), bill length, bill depth, sex and flipper length. Treat the data as a random sample from a large population of penguins.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>What is your predicted body mass for a <strong>female Adelie</strong> penguin with 47 mm bill length, 20 mm bill depth and 200 mm flipper length? If calculating body mass is inappropriate, input −999.</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the lower end of the 95% confidence interval, not the point prediction.">3766.79 g</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. All inputs are in range. Shiny&#x27;s Prediction is 3929.0155 g.">3929.0155 g</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="That is the upper end of the 95% confidence interval, not the point prediction.">4091.24 g</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="These inputs are inside the range of the data, so predicting is fine.">−999</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">In Shiny, set sex to <strong>female</strong>, Adelie to <strong>Yes</strong> and Gentoo to <strong>No</strong>. Read the value labeled <strong>Prediction</strong>.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="score-answers" data-section="17–28 min / After Midterm 2" aria-labelledby="score-answers-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q25–26</p>
+          <h2 id="score-answers-title">Check the inputs before predicting</h2>
+          <p class="scenario"><b>Penguins dataset.</b> Ecologists at Palmer Station, Antarctica want to explain penguin body mass (important for winter survival) using species (Gentoo and Adelie may differ from others), bill length, bill depth, sex and flipper length. Treat the data as a random sample from a large population of penguins.</p>
+          <div class="two-col">
+            <div class="ruled">
+              <p class="label">Male Gentoo</p>
+              <p class="formula math">−999</p>
+              <p>The 23 mm bill depth exceeds the observed maximum of 21.5 mm. This would extrapolate.</p>
+            </div>
+            <div class="ruled">
+              <p class="label">Female Adelie</p>
+              <p class="formula math">3929.0155 g</p>
+              <p>In Shiny, set sex to <strong>female</strong>, Adelie to <strong>Yes</strong> and Gentoo to <strong>No</strong>. Read the value labeled <strong>Prediction</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="intervals-penguin" data-section="17–28 min / After Midterm 2" aria-labelledby="intervals-penguin-title">
+        <div class="slide__inner">
+          <h2 id="intervals-penguin-title">An individual or a mean?</h2>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <p class="source">Practice Final A · Q27 · Penguins</p>
+              <p class="scenario">Same model: a female Adelie penguin with 47 mm bill length, 20 mm bill depth and 200 mm flipper length has a predicted body mass of 3929.0155 g.</p>
+              <fieldset>
+                <legend>Suppose we want an interval estimate for this penguin rather than a point estimate. Should we use a prediction or a confidence interval?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. At 95%, Shiny gives (3340.93, 4517.10) g for one penguin. Switch to Confidence Interval to see (3766.79, 4091.24) g for the mean response.">Prediction interval</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The confidence interval here estimates the mean body mass for penguins with the given profile.">Confidence interval</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">One penguin or the average of all penguins like it?</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="intervals" data-section="17–28 min / After Midterm 2" aria-labelledby="intervals-title">
+        <div class="slide__inner">
+          <h2 id="intervals-title">An individual or a mean?</h2>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <p class="source">Practice Final B · Q22</p>
+              <p class="scenario"><b>Going to College dataset.</b> Researchers want to see if parent’s age, whether or not a parent went to college, house area, and gender affect students’ average grades.</p>
+              <fieldset>
+                <legend>A new student, Brinley, is coming to a school in the area where the sample was taken, and educators use the model to predict her average grade. The 90% confidence interval for the average grade of students with the same characteristics as Brinley is 87.2 to 88.9. Which of the following could be a 90% interval for Brinley’s average grade?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="An individual prediction interval must be wider than the mean-response interval at the same inputs and confidence level.">A. (87.4, 88.7)</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="This is narrower than the interval for the mean.">B. (87.7, 88.4)</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. The individual interval is wider because individual outcomes vary around the mean. The centers agree up to rounding.">C. (82.2, 94.0)</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Both intervals are centered on the same predicted value, about 88.">D. (−85.1, −76.4)</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">Which interval must be wider: one for Brinley or one for the mean of students like her?</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="residuals" data-section="17–28 min / After Midterm 2" aria-labelledby="residual-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final A · Q13–14 · equal spread portion of the LINE question</p>
+          <h2 id="residual-title">Equal spread in the Penguins model</h2>
+          <p class="scenario"><b>Penguins dataset.</b> Ecologists at Palmer Station, Antarctica want to explain penguin body mass (important for winter survival) using species (Gentoo and Adelie may differ from others), bill length, bill depth, sex and flipper length. Treat the data as a random sample from a large population of penguins.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>Are the LINE assumptions OK for this analysis? Equal spread of residuals: Met? Which plot gives the reason?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Added-variable plots are used to investigate linearity in this course.">Added-variable plots</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The residual histogram helps assess normality.">Histogram of residuals</button>
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. The practice key treats equal spread as reasonable here. Look for a residual band with roughly similar vertical width across the fitted values.">Fitted values vs. residuals</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled app-steps">
+              <p class="label">See the actual plot in Shiny</p>
+              <p>On the Penguins analysis, return to <strong>Check Regression Assumptions</strong>. Choose <strong>Fitted vs. Residuals (Equal Variance)</strong>.</p>
+              <p class="small">Compare the vertical spread on the left and right sides of the plot before revealing the key.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="exit" data-section="28–30 min / Exit ticket" aria-labelledby="exit-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final B · Q43</p>
+          <h2 id="exit-title">Exit ticket</h2>
+          <p class="scenario"><b>Dungeons &amp; Dragons dataset.</b> The course app’s DnD dataset contains 10,000 randomly generated DnD characters with all their ability stats, including the extra points each race adds. We want to know whether intelligence differs among the common races.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>The 90% confidence interval for the difference in mean intelligence score of humans minus tieflings is (−0.064, 0.2718). Based on this interval, can we say the mean difference is different than 0?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. 0 is a plausible value for the difference, so we cannot conclude the means differ.">No. Zero is in the interval.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the endpoints: −0.064 is below 0 and 0.2718 is above 0, so 0 is inside.">No. Zero is outside the interval.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="When 0 is inside the interval, 0 is plausible, so we cannot conclude a difference.">Yes. Zero is in the interval.</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Check the endpoints: −0.064 is below 0 and 0.2718 is above 0, so 0 is inside.">Yes. Zero is outside the interval.</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">Write your answer before voting. Is 0 a plausible value?</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="exit-width" data-section="28–30 min / Exit ticket" aria-labelledby="exit-width-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final B · Q66</p>
+          <h2 id="exit-width-title">Exit ticket</h2>
+          <p class="scenario"><b>Dungeons &amp; Dragons dataset.</b> The course app’s DnD dataset contains 10,000 randomly generated DnD characters with all their ability stats, including the extra points each race adds. We want to know whether intelligence differs among the common races.</p>
+          <div class="two-col">
+            <form class="poll ruled" data-poll>
+              <fieldset>
+                <legend>As the sample size decreases, how will that impact the width of a confidence interval?</legend>
+                <div class="choices">
+                  <button type="button" class="choice" aria-pressed="false" data-correct data-answer="Yes. A smaller sample increases the standard error, so the margin of error grows.">It gets wider</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="Larger samples give narrower intervals. Smaller samples do the opposite.">It gets narrower</button>
+                  <button type="button" class="choice" aria-pressed="false" data-answer="The standard error depends on n, so the width changes.">It stays the same</button>
+                </div>
+              </fieldset>
+              <p class="response" role="status"></p>
+            </form>
+            <div class="ruled"><p class="small">Think about the standard error: what is in its denominator?</p></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide" id="exit-answers" data-section="28–30 min / Exit ticket" aria-labelledby="exit-answers-title">
+        <div class="slide__inner">
+          <p class="source">Practice Final B · Q43 and Q66</p>
+          <h2 id="exit-answers-title">Exit ticket answers</h2>
+          <p class="scenario"><b>Dungeons &amp; Dragons dataset.</b> The course app’s DnD dataset contains 10,000 randomly generated DnD characters with all their ability stats, including the extra points each race adds. We want to know whether intelligence differs among the common races.</p>
+          <div class="two-col">
+            <div class="ruled">
+              <p class="label">Difference in means</p>
+              <p>The interval contains zero. <mark>Fail to reject H<sub>0</sub></mark> in the corresponding two-sided test at α = 0.10.</p>
+            </div>
+            <div class="ruled">
+              <p class="label">Confidence interval width</p>
+              <p>The interval <mark>gets wider</mark>. A smaller sample increases the standard error when the other quantities stay fixed.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+      </div>
+      <aside class="shiny-panel" id="shiny-panel" aria-label="BYU Shiny analysis app" hidden>
+        <div class="shiny-panel__bar">
+          <strong>BYU Shiny analysis app</strong>
+          <a id="shiny-external" href="https://rconnect.byu.edu/Stat121V2/" target="_blank" rel="noopener noreferrer">Open in a new tab ↗</a>
+        </div>
+        <iframe id="shiny-frame" title="BYU STAT 121 Shiny analysis app" referrerpolicy="no-referrer"></iframe>
+      </aside>
+      <aside class="shiny-panel" id="live-panel" aria-label="Live class polling" hidden>
+        <div class="shiny-panel__bar">
+          <span class="room-status" id="room-status" role="status">Connecting to live polls…</span>
+          <div class="poll-actions">
+            <button class="nav" type="button" data-room-action="open" disabled>Open vote</button>
+            <button class="nav nav--next" type="button" data-room-action="reveal" disabled>Close and reveal</button>
+          </div>
+          <a id="room-external" target="stat121-room-projector" rel="noopener">Projector ↗</a>
+        </div>
+        <div id="live-results-slot"></div>
+        <iframe id="room-frame" title="Student QR code and revealed class poll results" referrerpolicy="no-referrer"></iframe>
+      </aside>
+    </div>
+
+    <nav class="controls" aria-label="Slide navigation" hidden>
+      <div class="controls__buttons">
+        <button class="nav" type="button" data-step="-1">← Back</button>
+        <button class="nav nav--next" type="button" data-step="1">Next →</button>
+      </div>
+      <span class="counter" aria-hidden="true"></span>
+      <button class="fullscreen" type="button">Full screen</button>
+    </nav>
+    <p class="screen-reader" id="slide-announcement" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const deck = document.querySelector(".deck");
+    const stage = document.querySelector(".stage");
+    const controls = document.querySelector(".controls");
+    const previous = controls.querySelector('[data-step="-1"]');
+    const next = controls.querySelector('[data-step="1"]');
+    const fullscreen = controls.querySelector(".fullscreen");
+    const announcement = document.querySelector("#slide-announcement");
+    const shinyToggle = document.querySelector('[aria-controls="shiny-panel"]');
+    const shinyPanel = document.querySelector("#shiny-panel");
+    const shinyFrame = document.querySelector("#shiny-frame");
+    const shinyExternal = document.querySelector("#shiny-external");
+    const liveToggle = document.querySelector("#live-toggle");
+    const livePanel = document.querySelector("#live-panel");
+    const roomFrame = document.querySelector("#room-frame");
+    const roomExternal = document.querySelector("#room-external");
+    const roomStatus = document.querySelector("#room-status");
+    const roomActions = [...document.querySelectorAll("[data-room-action]")];
+    const hostedRoom = location.origin === "https://www.jamesblair.me" &&
+      /^\/api\/poll-presenter\/?$/.test(location.pathname)
+      ? new URLSearchParams(location.search).get("room") : null;
+    const livePresentation = Boolean(hostedRoom) || (location.hostname === "127.0.0.1" && location.pathname === "/slides");
+    const signout = document.querySelector("#presenter-signout");
+    let current = 0;
+    let pendingSlide = "";
+    let syncing = false;
+    let syncedSlide = "";
+    let activePoll = "";
+    let activePanel = "";
+
+    function slideIndexFromHash() {
+      return Math.max(0, slides.findIndex((slide) => location.hash === "#" + slide.id));
+    }
+
+    function showSlide(index) {
+      current = Math.min(Math.max(index, 0), slides.length - 1);
+      slides.forEach((slide, position) => { slide.hidden = position !== current; });
+      const active = slides[current];
+      const title = active.querySelector("h1, h2").textContent;
+      document.title = title + " · STAT 121";
+      document.querySelector(".section-name").textContent = active.dataset.section;
+      document.querySelector(".counter").textContent = (current + 1) + " / " + slides.length;
+      announcement.textContent = "Slide " + (current + 1) + " of " + slides.length + ". " + title;
+      previous.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+      stage.scrollTop = 0;
+      if (livePresentation) queueLiveSlide(active.id);
+    }
+
+    function navigate(index) {
+      const target = slides[Math.min(Math.max(index, 0), slides.length - 1)];
+      if (target === slides[current]) return;
+      history.pushState(null, "", "#" + target.id);
+      showSlide(slides.indexOf(target));
+    }
+
+    for (const button of controls.querySelectorAll("[data-step]")) {
+      button.addEventListener("click", () => navigate(current + Number(button.dataset.step)));
+    }
+    window.addEventListener("hashchange", () => showSlide(slideIndexFromHash()));
+    window.addEventListener("popstate", () => showSlide(slideIndexFromHash()));
+
+    function supportPanel(panel) {
+      activePanel = activePanel === panel ? "" : panel;
+      shinyPanel.hidden = activePanel !== "shiny";
+      livePanel.hidden = activePanel !== "live";
+      deck.classList.toggle("support-open", activePanel !== "");
+      shinyToggle.setAttribute("aria-expanded", String(!shinyPanel.hidden));
+      liveToggle.setAttribute("aria-expanded", String(!livePanel.hidden));
+      shinyToggle.textContent = shinyPanel.hidden ? "Show Shiny" : "Hide Shiny";
+      liveToggle.textContent = livePanel.hidden ? "Live polls" : "Hide live polls";
+      if (!shinyPanel.hidden && !shinyFrame.hasAttribute("src")) {
+        shinyFrame.setAttribute("src", shinyExternal.getAttribute("href"));
+      }
+    }
+    shinyToggle.addEventListener("click", () => supportPanel("shiny"));
+    liveToggle.addEventListener("click", () => supportPanel("live"));
+    shinyToggle.hidden = false;
+
+    async function hostedRequest(action, body = {}) {
+      const endpoint = new URL("/api/poll-presenter/", location.origin);
+      endpoint.searchParams.set("room", hostedRoom);
+      endpoint.searchParams.set("action", action);
+      const response = await fetch(endpoint, {
+        method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to sync live polls.");
+      return result;
+    }
+    async function roomRequest(path, action, body) {
+      if (hostedRoom) return hostedRequest(action, body);
+      const response = await fetch(path, { method: "POST", cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to sync live polls.");
+      return result;
+    }
+    if (hostedRoom) {
+      signout.hidden = false;
+      signout.addEventListener("click", async () => {
+        signout.disabled = true;
+        try {
+          await hostedRequest("signout");
+          location.replace(location.pathname + location.search);
+        } catch (error) {
+          announcement.textContent = error.message;
+          signout.disabled = false;
+        }
+      });
+    }
+    function enableRoom(result) {
+      liveToggle.hidden = false;
+      roomExternal.href = result.projector;
+      if (!roomFrame.hasAttribute("src")) roomFrame.setAttribute("src", result.projector);
+    }
+    async function queueLiveSlide(slide) {
+      pendingSlide = slide;
+      if (syncing || syncedSlide === slide) return;
+      syncing = true;
+      for (const button of roomActions) button.disabled = true;
+      try {
+        while (syncedSlide !== pendingSlide) {
+          const requested = pendingSlide;
+          const result = await roomRequest("/room/slide?slide=" + requested, "slide", { slide: requested });
+          const wasFirst = !roomFrame.hasAttribute("src");
+          enableRoom(result);
+          if (wasFirst && !activePanel) supportPanel("live");
+          syncedSlide = requested;
+          activePoll = result.pollSlug;
+          roomStatus.textContent = activePoll ? "Class is on this poll" : "Waiting for the next poll";
+        }
+      } catch (error) {
+        activePoll = "";
+        roomStatus.textContent = "Could not sync this slide. Use the instructor controls.";
+      } finally {
+        syncing = false;
+        for (const button of roomActions) button.disabled = !activePoll;
+        refreshResults();
+      }
+    }
+    for (const button of roomActions) {
+      button.addEventListener("click", async () => {
+        if (!activePoll || syncing) return;
+        const poll = activePoll;
+        for (const control of roomActions) control.disabled = true;
+        try {
+          const operation = button.dataset.roomAction;
+          const result = await roomRequest("/question/" + poll + "?action=" + operation, "control", { poll, operation });
+          if (activePoll === poll) roomStatus.textContent = result.revealed ? "Results revealed" : "Voting open";
+        } catch (error) {
+          roomStatus.textContent = error.message;
+        } finally {
+          for (const control of roomActions) control.disabled = syncing || !activePoll;
+        }
+      });
+    }
+
+    if (document.fullscreenEnabled) {
+      fullscreen.addEventListener("click", async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await deck.requestFullscreen();
+        } catch {
+          announcement.textContent = "Use your browser’s full-screen command.";
+        }
+      });
+      document.addEventListener("fullscreenchange", () => {
+        fullscreen.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+      });
+    } else {
+      fullscreen.hidden = true;
+    }
+
+    const pageKeys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const interactive = event.target instanceof Element &&
+        event.target.closest("button, a, input, textarea, select, [contenteditable]");
+      if (interactive && (event.key === " " || event.key === "Enter")) return;
+      const direction = pageKeys[event.key];
+      if (direction || [" ", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        if (event.key === "Home") navigate(0);
+        else if (event.key === "End") navigate(slides.length - 1);
+        else navigate(current + (direction || 1));
+      }
+    });
+
+    let touchStart = null;
+    stage.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch" || event.target.closest("button")) return;
+      touchStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    });
+    stage.addEventListener("pointercancel", () => { touchStart = null; });
+    stage.addEventListener("pointerup", (event) => {
+      if (event.pointerId !== touchStart?.id) return;
+      const horizontal = event.clientX - touchStart.x;
+      const vertical = event.clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(horizontal) > 58 && Math.abs(horizontal) > 1.5 * Math.abs(vertical)) {
+        navigate(current + (horizontal < 0 ? 1 : -1));
+      }
+    });
+
+    for (const poll of document.querySelectorAll("[data-poll]")) {
+      const choices = [...poll.querySelectorAll("[data-answer]")];
+      const response = poll.querySelector(".response");
+      for (const choice of choices) {
+        choice.addEventListener("click", () => {
+          choices.forEach((option) => option.setAttribute("aria-pressed", String(option === choice)));
+          response.textContent = choice.dataset.answer;
+          response.dataset.state = choice.hasAttribute("data-correct") ? "correct" : "retry";
+        });
+      }
+    }
+
+    const tableCells = [...document.querySelectorAll("#denominator-table [data-cell]")];
+    const cellByName = new Map(tableCells.map((cell) => [cell.dataset.cell, cell]));
+    const probabilities = {
+      longStudent: {
+        group: ["yes-label", "yes-short", "yes-mid", "yes-long"],
+        numerator: "yes-long", denominator: "student-total",
+        explanation: "The reference group is the 292 students. In Shiny, use Conditional Distribution of Column given Row.",
+      },
+      studentShort: {
+        group: ["no-short", "yes-short"],
+        numerator: "yes-short", denominator: "short-total",
+        explanation: "The reference group is the 199 people who sleep under 6 hours. In Shiny, use Conditional Distribution of Row given Column.",
+      },
+      midOverall: {
+        group: ["no-label", "no-short", "no-mid", "no-long", "yes-label", "yes-short", "yes-mid", "yes-long"],
+        numerator: "mid-total", denominator: "all-total",
+        explanation: "The reference group is all 1087 people. In Shiny, use Marginal Distribution of Column.",
+      },
+    };
+    const tableButtons = [...document.querySelectorAll("[data-probability]")];
+    for (const button of tableButtons) {
+      button.addEventListener("click", () => {
+        const { group, numerator, denominator, explanation } = probabilities[button.dataset.probability];
+        for (const cell of tableCells) {
+          const name = cell.dataset.cell;
+          cell.classList.toggle("highlight", group.includes(name));
+          cell.classList.toggle("numerator", name === numerator);
+          cell.classList.toggle("denominator", name === denominator);
+        }
+        tableButtons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+        const count = Number(cellByName.get(numerator).textContent);
+        const total = Number(cellByName.get(denominator).textContent);
+        document.querySelector("#table-calculation").textContent =
+          `${count} / ${total} ≈ ${(count / total).toFixed(4)}`;
+        document.querySelector("#table-explanation").textContent = explanation;
+      });
+    }
+
+
+    // Live response percentages for the poll the class is on. Instructor-only: the
+    // presenter reads counts with host access, so they show here before any reveal.
+    const resultsToggle = document.querySelector("#results-toggle");
+    let showResults = localStorage.getItem("stat121-live-results") !== "off";
+    let pollOptions = null;
+    let resultsTimer = 0;
+    const normalize = (text) => text.replace(/^[A-F]\.\s+/, "").replace(/[−–]/g, "-")
+      .replace(/\s+/g, " ").trim().toLowerCase();
+    const choiceText = (choice) => (choice.dataset.liveLabel ??= normalize(choice.textContent));
+    function clearResults() {
+      for (const element of document.querySelectorAll(".live-results, .live-count")) element.remove();
+      for (const choice of document.querySelectorAll(".choice.live-result")) {
+        choice.classList.remove("live-result");
+        choice.querySelector(".live-bar")?.remove();
+        choice.querySelector(".live-pct")?.remove();
+        const text = choice.querySelector(".live-text");
+        if (text) text.replaceWith(...text.childNodes);
+      }
+    }
+    function paint(row, percent) {
+      let bar = row.querySelector(".live-bar");
+      if (!bar) {
+        const text = document.createElement("span");
+        text.className = "live-text";
+        text.append(...row.childNodes);
+        bar = document.createElement("span");
+        bar.className = "live-bar";
+        const pct = document.createElement("span");
+        pct.className = "live-pct";
+        row.append(bar, text, pct);
+      }
+      bar.style.width = percent + "%";
+      row.querySelector(".live-pct").textContent = percent + "%";
+    }
+    function countLabel(total, open) {
+      const label = document.createElement("p");
+      label.className = "live-count";
+      const strong = document.createElement("b");
+      strong.textContent = total + (total === 1 ? " response" : " responses");
+      label.append(strong, open ? " · voting open" : " · voting closed");
+      return label;
+    }
+    function renderResults(slide, result) {
+      const options = result.options || [];
+      const counts = result.counts || [];
+      if (!options.length || counts.length !== options.length) return clearResults();
+      const total = counts.reduce((sum, value) => sum + value, 0);
+      const percents = counts.map((value) => total ? Math.round(100 * value / total) : 0);
+      const wanted = options.map(normalize);
+      const form = [...slide.querySelectorAll("[data-poll]")].find((candidate) => {
+        const texts = [...candidate.querySelectorAll(".choice")].map(choiceText);
+        return texts.length === wanted.length && wanted.every((text) => texts.includes(text));
+      });
+      if (form) {
+        for (const card of document.querySelectorAll(".live-results")) card.remove();
+        for (const choice of form.querySelectorAll(".choice")) {
+          const index = wanted.indexOf(choiceText(choice));
+          choice.classList.add("live-result");
+          paint(choice, percents[index]);
+        }
+        form.querySelector(".live-count")?.remove();
+        form.querySelector(".choices").after(countLabel(total, result.open));
+        return;
+      }
+      const home = livePanel.hidden ? slide : document.querySelector("#live-results-slot");
+      let card = home.querySelector(".live-results");
+      if (!card || card.dataset.poll !== activePoll) {
+        clearResults();
+        card = document.createElement("section");
+        card.className = "live-results";
+        card.dataset.poll = activePoll;
+        const title = document.createElement("p");
+        title.className = "live-results__title";
+        title.textContent = result.question || "Live class responses";
+        card.append(title);
+        options.forEach((option) => {
+          const row = document.createElement("div");
+          row.className = "live-results__row";
+          row.textContent = option;
+          card.append(row);
+        });
+        (livePanel.hidden ? slide.querySelector(".slide__inner") : document.querySelector("#live-results-slot")).append(card);
+      }
+      [...card.querySelectorAll(".live-results__row")].forEach((row, index) => paint(row, percents[index]));
+      card.querySelector(".live-count")?.remove();
+      card.append(countLabel(total, result.open));
+    }
+    async function fetchResults(poll) {
+      if (hostedRoom) return hostedRequest("results", { poll });
+      if (!pollOptions) {
+        const response = await fetch("/questions", { cache: "no-store" });
+        if (!response.ok) throw new Error("questions");
+        pollOptions = Object.fromEntries((await response.json()).map((item) => [item.slide, item]));
+      }
+      const response = await fetch("/question/" + poll, { cache: "no-store" });
+      if (!response.ok) throw new Error("results");
+      const result = await response.json();
+      return { ...result, options: pollOptions[poll]?.options, question: pollOptions[poll]?.question };
+    }
+    async function refreshResults() {
+      clearTimeout(resultsTimer);
+      const poll = activePoll;
+      const slide = slides[current];
+      if (!showResults || !poll || syncedSlide !== slide.id || document.hidden) {
+        if (!showResults || !poll) clearResults();
+      } else {
+        try {
+          const result = await fetchResults(poll);
+          if (poll === activePoll && slide === slides[current] && showResults) renderResults(slide, result);
+        } catch {
+          clearResults();
+        }
+      }
+      resultsTimer = setTimeout(refreshResults, 2000);
+    }
+    if (livePresentation) {
+      resultsToggle.hidden = false;
+      const syncToggle = () => {
+        resultsToggle.textContent = showResults ? "Hide %" : "Show %";
+        resultsToggle.setAttribute("aria-pressed", String(showResults));
+      };
+      syncToggle();
+      resultsToggle.addEventListener("click", () => {
+        showResults = !showResults;
+        localStorage.setItem("stat121-live-results", showResults ? "on" : "off");
+        syncToggle();
+        refreshResults();
+      });
+      refreshResults();
+    }
+
+    deck.classList.add("ready");
+    controls.hidden = false;
+    showSlide(slideIndexFromHash());
+  </script>
+</body>
+</html>
