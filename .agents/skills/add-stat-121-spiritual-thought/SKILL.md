@@ -17,6 +17,8 @@ Treat a user-provided source URL as attribution. You may retrieve only the page 
 
 First inspect `stat-121/spiritual-thoughts/thoughts.js` and `thoughts-page.js` so the entry matches the current data model. Add the new object at the beginning of `spiritualThoughts`; the page sorts entries by date, newest first.
 
+Thoughts are grouped into semesters by date using `stat-121/semesters.js`. `/stat-121/spiritual-thoughts/` shows only the current semester; each past semester keeps its own page at `/stat-121/<semester>/spiritual-thoughts/`. If the thought's date falls in a semester that is not in `semesters.js` yet, ask the user to confirm the new semester's name and start date before adding it.
+
 Thoughts dated after today in Mountain Time are held back from the student-facing page until their date. Review all scheduled thoughts at `/stat-121/spiritual-thoughts-all/`; that route is a convenience view, not access control.
 
 Use these fields when relevant:

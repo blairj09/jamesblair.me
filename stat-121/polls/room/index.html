@@ -6,23 +6,39 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>STAT 121 Live Poll Room</title>
-  <link rel="stylesheet" href="./room.css">
+  <link rel="stylesheet" href="./room.css?v=20261211-bars">
   <script defer src="../vendor/qrcode.js"></script>
-  <script defer src="./room.js"></script>
+  <script defer src="../cloud.js?v=20261211-bars"></script>
+  <script defer src="../answers.js?v=20261211-bars"></script>
+  <script defer src="./room.js?v=20261211-bars"></script>
 </head>
 <body>
-  <header><strong>STAT 121</strong><span id="room-title">Live polls</span></header>
+  <header><strong>STAT 121</strong><span id="room-title">Live polls</span><span id="me" hidden></span></header>
   <main>
     <aside id="join" hidden>
       <div id="room-qr" role="img" aria-label="QR code for the class voting room"></div>
-      <div><h1>Scan once to join</h1><p>Keep the voting page open. It follows the slides.</p></div>
+      <div><h1>Scan once to join</h1><p>Pick a name, then keep the page open. It follows the slides.</p><p id="player-count"></p></div>
     </aside>
+    <form id="register" hidden>
+      <h1>Join the review</h1>
+      <p>Choose a display name for the leaderboard. It shows on the classroom screen, so keep it friendly.</p>
+      <label for="player-name">Display name</label>
+      <input id="player-name" maxlength="20" autocomplete="nickname" autocapitalize="words" spellcheck="false" required>
+      <button type="submit">Join</button>
+      <p id="register-message" role="alert"></p>
+      <p class="fine">Correct answers earn 50 to 100 points. The faster you answer after a question appears, the more you get.</p>
+    </form>
     <p id="room-status" role="status">Connecting to the review…</p>
     <iframe id="student" title="Current question and voting form" hidden></iframe>
     <section id="projection" hidden aria-labelledby="question">
       <h2 id="question"></h2>
       <p id="summary"></p>
       <ol id="choices"></ol>
+      <div id="cloud" hidden aria-label="Class answers, most common first"></div>
+    </section>
+    <section id="board" hidden aria-labelledby="board-title">
+      <h2 id="board-title">Leaderboard</h2>
+      <ol id="standings"></ol>
     </section>
   </main>
 </body>

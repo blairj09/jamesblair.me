@@ -1,0 +1,297 @@
+{
+  "review": "STAT 121 Final Review, Fall 2026",
+  "held": "2026-12-10",
+  "note": "Class responses from the live polls. Each poll was answered anonymously.",
+  "polls": [
+    {
+      "slide": "method",
+      "name": "Warm-up · Practice Final B Q63",
+      "question": "Do mean intelligence scores differ across the common D&D races? Which test fits?",
+      "options": [
+        "Two-sample t-test",
+        "ANOVA",
+        "Chi-square test"
+      ],
+      "counts": [
+        2,
+        35,
+        1
+      ],
+      "total": 38,
+      "correct": 1
+    },
+    {
+      "slide": "method-sleep",
+      "name": "Warm-up · Practice Final A Q65",
+      "question": "Which method answers: is there a difference between students and non-students in the proportion who get less than 6 hours of sleep?",
+      "options": [
+        "Two-proportion z-test",
+        "Two-proportion z-interval",
+        "Chi-square test"
+      ],
+      "counts": [
+        21,
+        5,
+        2
+      ],
+      "total": 28,
+      "correct": 0
+    },
+    {
+      "slide": "shuttle",
+      "name": "Inference · Practice Final A Q67",
+      "question": "Cuckoo eggs, sparrow hosts minus pipit hosts: the observed difference in means is 0.8225 mm and t = 2.8103. How do we interpret 2.8103?",
+      "options": [
+        "The observed difference of 0.8225 mm is 2.8103 standard errors above the hypothesized difference of 0.",
+        "The population difference in mean egg length is 2.8103 mm.",
+        "The population difference is 2.8103 standard errors above the sample difference.",
+        "There is a 2.8103% chance the null hypothesis is true."
+      ],
+      "counts": [
+        16,
+        4,
+        18,
+        0
+      ],
+      "total": 38,
+      "correct": 0
+    },
+    {
+      "slide": "p-value",
+      "name": "Inference · Practice Final A Q68",
+      "question": "The two-sided p-value for comparing mean cuckoo egg length between host groups is 0.0068. Which interpretation is correct?",
+      "options": [
+        "If the population means are equal, the chance of a difference this extreme or more extreme is 0.0068.",
+        "If the population means differ, the chance of a difference this extreme or more extreme is 0.0068.",
+        "There is a 0.68% chance the population means are equal."
+      ],
+      "counts": [
+        17,
+        14,
+        2
+      ],
+      "total": 33,
+      "correct": 0
+    },
+    {
+      "slide": "commute-long",
+      "name": "Two-way table · Practice Final A Q49",
+      "question": "In the sample, what proportion of students get more than 8 hours of sleep per night?",
+      "options": [
+        "64/292",
+        "64/256",
+        "64/1087",
+        "256/1087"
+      ],
+      "counts": [
+        14,
+        8,
+        3,
+        0
+      ],
+      "total": 25,
+      "correct": 0
+    },
+    {
+      "slide": "commute",
+      "name": "Two-way table · Practice Final A Q50",
+      "question": "In the sleep table shown on screen, among people who sleep under 6 hours, what share are students?",
+      "options": [
+        "95/292",
+        "95/1087",
+        "95/199",
+        "199/1087"
+      ],
+      "counts": [
+        1,
+        0,
+        21,
+        2
+      ],
+      "total": 24,
+      "correct": 2
+    },
+    {
+      "slide": "commute-mid",
+      "name": "Two-way table · Practice Final A Q51",
+      "question": "In the sample, what proportion of people sleep between 6 and 8 hours?",
+      "options": [
+        "632/1087",
+        "133/292",
+        "499/795",
+        "133/632"
+      ],
+      "counts": [
+        32,
+        0,
+        0,
+        0
+      ],
+      "total": 32,
+      "correct": 0
+    },
+    {
+      "slide": "commute-interval",
+      "name": "Chi-square · Practice Final A Q57",
+      "question": "Assume the p-value is 0.04. At α = 0.05, what is the conclusion of the χ² test of independence?",
+      "options": [
+        "Reject the null. There is a relationship between student status and sleep.",
+        "Reject the null. There is no relationship between student status and sleep.",
+        "Fail to reject the null. There is a relationship between student status and sleep.",
+        "Fail to reject the null. There is no relationship between student status and sleep."
+      ],
+      "counts": [
+        18,
+        8,
+        2,
+        2
+      ],
+      "total": 30,
+      "correct": 0
+    },
+    {
+      "slide": "commute-cell",
+      "name": "Chi-square · Practice Final A Q58",
+      "question": "Which cell contributed most to the overall χ² statistic (the most difference between observed and expected counts)?",
+      "options": [
+        "Student = No, <6 hr",
+        "Student = No, 6–8 hr",
+        "Student = No, >8 hr",
+        "Student = Yes, <6 hr",
+        "Student = Yes, 6–8 hr",
+        "Student = Yes, >8 hr"
+      ],
+      "counts": [
+        2,
+        0,
+        0,
+        18,
+        0,
+        0
+      ],
+      "total": 20,
+      "correct": 3
+    },
+    {
+      "slide": "score-model",
+      "name": "Regression · Practice Final A Q25",
+      "question": "Predicted body mass for a male Gentoo penguin with 40 mm bill length, 23 mm bill depth and 225 mm flipper length? Enter −999 if predicting is inappropriate.",
+      "options": [
+        "Use the model's predicted body mass",
+        "−999: predicting is inappropriate"
+      ],
+      "counts": [
+        0,
+        21
+      ],
+      "total": 21,
+      "correct": 1
+    },
+    {
+      "slide": "score-adelie",
+      "name": "Regression · Practice Final A Q26",
+      "question": "Predicted body mass for a female Adelie penguin with 47 mm bill length, 20 mm bill depth and 200 mm flipper length?",
+      "options": [
+        "3766.79 g",
+        "3929.0155 g",
+        "4091.24 g",
+        "−999"
+      ],
+      "counts": [
+        0,
+        16,
+        1,
+        0
+      ],
+      "total": 17,
+      "correct": 1
+    },
+    {
+      "slide": "intervals-penguin",
+      "name": "Regression · Practice Final A Q27",
+      "question": "We want an interval estimate for this one Adelie penguin rather than a point estimate. Prediction or confidence interval?",
+      "options": [
+        "Prediction interval",
+        "Confidence interval"
+      ],
+      "counts": [
+        14,
+        1
+      ],
+      "total": 15,
+      "correct": 0
+    },
+    {
+      "slide": "intervals",
+      "name": "Regression · Practice Final B Q22",
+      "question": "A 90% interval for the mean grade of students like Brinley is (87.2, 88.9). Which could be a 90% interval for Brinley herself?",
+      "options": [
+        "(87.4, 88.7)",
+        "(87.7, 88.4)",
+        "(82.2, 94.0)",
+        "(−85.1, −76.4)"
+      ],
+      "counts": [
+        1,
+        0,
+        19,
+        1
+      ],
+      "total": 21,
+      "correct": 2
+    },
+    {
+      "slide": "residuals",
+      "name": "Assumptions · Practice Final A Q13–14",
+      "question": "Which display helps you assess equal spread of residuals in the Penguins model?",
+      "options": [
+        "Added-variable plots",
+        "Histogram of residuals",
+        "Fitted values vs. residuals"
+      ],
+      "counts": [
+        0,
+        0,
+        13
+      ],
+      "total": 13,
+      "correct": 2
+    },
+    {
+      "slide": "exit",
+      "name": "Exit ticket · Practice Final B Q43",
+      "question": "The 90% confidence interval for humans minus tieflings in mean intelligence score is (−0.064, 0.2718). Can we conclude that the population mean difference differs from zero?",
+      "options": [
+        "No. Zero is in the interval.",
+        "No. Zero is outside the interval.",
+        "Yes. Zero is in the interval.",
+        "Yes. Zero is outside the interval."
+      ],
+      "counts": [
+        13,
+        1,
+        2,
+        3
+      ],
+      "total": 19,
+      "correct": 0
+    },
+    {
+      "slide": "exit-width",
+      "name": "Exit ticket · Practice Final B Q66",
+      "question": "As the sample size decreases, how will that impact the width of a confidence interval?",
+      "options": [
+        "It gets wider",
+        "It gets narrower",
+        "It stays the same"
+      ],
+      "counts": [
+        20,
+        0,
+        1
+      ],
+      "total": 21,
+      "correct": 0
+    }
+  ]
+}

@@ -20,9 +20,19 @@ function currentMountainDate() {
   return `${value('year')}-${value('month')}-${value('day')}`;
 }
 
+// `data-semester` names an archived semester (e.g. "fall-2026"). Without it the page
+// shows the current semester: the latest one that has started.
+const requestedSemester = document.documentElement.dataset.semester;
+const semester = typeof stat121Semesters === 'undefined' ? null
+  : stat121Semesters.find((item) => item.slug === requestedSemester) || stat121SemesterFor(currentMountainDate());
+const inSemester = (thought) => !semester || !thought.date || stat121SemesterFor(thought.date) === semester;
+
 const availableThoughts = showAllThoughts
   ? thoughts
-  : thoughts.filter((thought) => !thought.date || thought.date <= currentMountainDate());
+  : thoughts.filter((thought) => inSemester(thought) && (!thought.date || thought.date <= currentMountainDate()));
+
+const semesterLabel = document.getElementById('semester-label');
+if (semesterLabel && semester && !showAllThoughts) semesterLabel.textContent = semester.name;
 
 function formatDate(date) {
   if (!date) return '';

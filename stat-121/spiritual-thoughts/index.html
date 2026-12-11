@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-thoughts-mode="published">
+<html lang="en" data-theme="light" data-thoughts-mode="published">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,13 +18,12 @@
 <body class="classroom thoughts-app">
   <header class="site-header">
     <a class="back-link" href="../">← STAT 121</a>
-    <span class="course-label">Daily devotional</span>
+    <span class="course-label" id="semester-label">Daily devotional</span>
   </header>
 
   <main>
     <section class="hero" aria-labelledby="page-title">
       <h1 id="page-title">Spiritual thoughts</h1>
-      <p>Scriptures and quotations shared during class.</p>
     </section>
 
     <section class="thought-archive" aria-label="Thoughts by date">
@@ -45,7 +44,8 @@
 
   <footer>STAT 121 · James Blair</footer>
 
+  <script src="/stat-121/semesters.js?v=20261211"></script>
   <script src="thoughts.js?v=20261117-identity"></script>
-  <script src="thoughts-page.js?v=20261110-photo-reveal"></script>
+  <script src="thoughts-page.js?v=20261211-semesters"></script>
 </body>
 </html>
