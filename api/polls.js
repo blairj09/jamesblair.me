@@ -26,6 +26,7 @@ if action == 'update' then
   if not host then return cjson.encode({error='unauthorized'}) end
   if input.open ~= nil then poll.open = input.open end
   if input.revealed ~= nil then poll.revealed = input.revealed end
+  if input.display ~= nil and poll.type == 'text' then poll.display = input.display end
   settle(key, poll)
   redis.call('HSET', key, 'meta', cjson.encode(poll))
 end
@@ -66,6 +67,7 @@ if poll.type == 'text' then
   if host or poll.revealed then result.words = textWords(key, false) end
   if ARGV[4] ~= '' then result.answer = textAnswer(key, ARGV[4]) end
   result.scored = false
+  result.display = poll.display or 'bars'
   return cjson.encode(result)
 end
 if host or poll.revealed then
@@ -202,9 +204,10 @@ export default async function handler(req, res) {
       return fail(400, 'Choose an answer before voting.');
     }
     if (action === 'update' &&
-        ((input.open === undefined && input.revealed === undefined) ||
+        ((input.open === undefined && input.revealed === undefined && input.display === undefined) ||
          (input.open !== undefined && typeof input.open !== 'boolean') ||
-         (input.revealed !== undefined && typeof input.revealed !== 'boolean'))) {
+         (input.revealed !== undefined && typeof input.revealed !== 'boolean') ||
+         (input.display !== undefined && !['bars', 'cloud'].includes(input.display)))) {
       return fail(400, 'Invalid poll controls.');
     }
   }

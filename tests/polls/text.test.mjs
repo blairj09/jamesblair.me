@@ -91,6 +91,15 @@ describe('free-text polls on real Redis', { skip: process.env.POLL_TEST_REDIS !=
     await call(polls, 'PATCH', { revealed: true }, { query: { id: poll.id }, headers: { 'x-poll-host': poll.hostToken } });
     assert.equal((await read()).body.words.length, 2);
   });
+  test('the instructor can switch between a bar chart and a word cloud', async () => {
+    assert.equal((await read()).body.display, 'bars');
+    const host = { 'x-poll-host': poll.hostToken };
+    assert.equal((await call(polls, 'PATCH', { display: 'pie' }, { query: { id: poll.id }, headers: host })).status, 400);
+    assert.equal((await call(polls, 'PATCH', { display: 'cloud' }, { query: { id: poll.id }, headers: host })).status, 200);
+    assert.equal((await read()).body.display, 'cloud');
+    assert.equal((await act('update', { id: poll.id, display: 'bars' })).status, 200);
+    assert.equal((await read()).body.display, 'bars');
+  });
   test('the instructor can hide a word from the cloud and bring it back', async () => {
     assert.equal((await act('text-hide', { id: poll.id, word: 'hard', hidden: true })).status, 200);
     assert.deepEqual((await read()).body.words.map((w) => w.text), ['Fun']);

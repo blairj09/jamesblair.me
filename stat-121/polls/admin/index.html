@@ -7,9 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <title>Poll Admin | STAT 121</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../polls.css?v=20261211-text">
-  <link rel="stylesheet" href="./admin.css?v=20261211-text">
-  <script src="./admin.js?v=20261211-text" defer></script>
+  <link rel="stylesheet" href="../polls.css?v=20261211-bars">
+  <link rel="stylesheet" href="./admin.css?v=20261211-bars">
+  <script src="./admin.js?v=20261211-bars" defer></script>
 </head>
 <body class="polls-app">
   <header class="site-header">
@@ -47,7 +47,7 @@
       <form id="create-form" class="panel" hidden>
         <label for="new-question">Question</label>
         <textarea id="new-question" rows="2" maxlength="240" required></textarea>
-        <label class="type-toggle"><input id="new-text" type="checkbox"> Students type a short answer (word cloud, no points)</label>
+        <label class="type-toggle"><input id="new-text" type="checkbox"> Students type a short answer (no points)</label>
         <fieldset id="choice-fields">
           <label for="new-options">Answers (one per line, 2–6)</label>
           <textarea id="new-options" rows="4" required></textarea>

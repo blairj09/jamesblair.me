@@ -14,7 +14,7 @@
 
   window.stat121Cloud = function render(container, words, { min = 1, max = 4.2, colors = lightColors } = {}) {
     const list = (Array.isArray(words) ? words : []).filter((word) => word && word.count > 0 && !word.hidden);
-    container.classList.add('word-cloud');
+    container.className = 'word-cloud';
     if (!list.length) {
       container.replaceChildren(Object.assign(document.createElement('p'), { className: 'cloud-empty', textContent: 'No answers yet.' }));
       return;

@@ -58,7 +58,7 @@ function shortDate(iso) {
 }
 
 // A text poll's answers, most common first, each with a control to hide it
-// from (or return it to) the word cloud the class sees.
+// from (or return it to) the chart the class sees.
 function answers(poll) {
   const words = Array.isArray(poll.words) ? poll.words : [];
   if (!words.length) return el('p', { class: 'small' }, 'No answers yet.');
@@ -93,7 +93,7 @@ function pollCard(poll, liveIn) {
           el('span', { class: 'pill' + (poll.open ? ' open' : '') }, poll.open ? 'Voting open' : 'Closed'),
           poll.revealed && el('span', { class: 'pill revealed' }, 'Results revealed'),
           Number.isInteger(poll.correct) && el('span', { class: 'pill' }, `Scored · ${poll.limit || 60}s`),
-          poll.type === 'text' && el('span', { class: 'pill' }, 'Word cloud'),
+          poll.type === 'text' && el('span', { class: 'pill' }, poll.display === 'cloud' ? 'Typed · word cloud' : 'Typed · bar chart'),
           liveIn.length > 0 && el('span', { class: 'pill live' }, 'Live in ' + liveIn.join(', ')),
           el('span', {}, `${poll.total} response${poll.total === 1 ? '' : 's'} · created ${shortDate(poll.expiresAt)}`))),
       el('label', { class: 'select' }, box, 'Select')),
@@ -102,6 +102,9 @@ function pollCard(poll, liveIn) {
       el('button', { type: 'button', onclick: () => act('update', { id: poll.id, open: !poll.open }) }, poll.open ? 'Close voting' : 'Open voting'),
       el('button', { type: 'button', class: 'secondary', onclick: () => act('update', { id: poll.id, revealed: !poll.revealed }) },
         poll.revealed ? 'Hide results from class' : 'Reveal results to class'),
+      poll.type === 'text' && el('button', { type: 'button', class: 'secondary',
+        onclick: () => act('update', { id: poll.id, display: poll.display === 'cloud' ? 'bars' : 'cloud' }) },
+        poll.display === 'cloud' ? 'Show as bar chart' : 'Show as word cloud'),
       el('button', { type: 'button', class: 'secondary', onclick: () => act('reset', { id: poll.id },
         `Clear all ${poll.total} votes for “${poll.question}”? This can't be undone.`) }, 'Clear votes'),
       el('button', { type: 'button', class: 'danger', onclick: () => act('delete', { id: poll.id },

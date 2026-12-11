@@ -118,10 +118,20 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 20p
 .chart-row.correct .chart-label span:first-child::after { content: "  ✓ Correct"; color: #13674d; }
 
 /* Free-text polls */
-.word-cloud { font-size: 1rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15em .6em; min-height: 220px; padding: 24px 8px; line-height: 1.15; text-align: center; }
-.word-cloud span { font-weight: 750; letter-spacing: -.02em; overflow-wrap: anywhere; transition: font-size .4s ease; }
-.cloud-empty { color: var(--muted); font-size: 1rem; }
+.answer-bar { margin: 18px 0; }
+.answer-label { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; font-weight: 600; margin-bottom: 6px; }
+.answer-label span { overflow-wrap: anywhere; }
+.answer-label b { white-space: nowrap; color: var(--muted); font-size: .85em; font-weight: 600; }
+.answer-track { height: 26px; background: #eff3f9; border-radius: 7px; overflow: hidden; }
+.answer-track i { display: block; height: 100%; background: var(--blue); border-radius: 7px; transition: width .5s ease; }
+.answers-empty, .answers-more { color: var(--muted); font-size: .9rem; }
 .text-answer-count { color: var(--muted); font-size: .85rem; text-align: right; margin: -12px 0 18px; }
 .type-toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; margin-bottom: 18px; }
 .type-toggle input { width: auto; margin: 0; }
+body.present .answer-bar { font-size: 1.3rem; }
+.answer-bar { transition: transform .5s ease, opacity .4s ease; }
+.answer-bar.entering { opacity: 0; }
+.word-cloud { font-size: 1rem; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .15em .6em; min-height: 220px; padding: 24px 8px; line-height: 1.15; text-align: center; }
+.word-cloud span { font-weight: 750; letter-spacing: -.02em; overflow-wrap: anywhere; transition: font-size .4s ease; }
+.cloud-empty { color: var(--muted); font-size: 1rem; }
 body.present .word-cloud { font-size: 1.5rem; min-height: 360px; }

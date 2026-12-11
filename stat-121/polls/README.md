@@ -79,9 +79,11 @@ Tick "Students type a short answer" when creating a poll (on `/stat-121/polls/`
 or the admin page) to ask for a word or short phrase instead of choices. Each
 student answers once, up to 40 characters, checked against the same word list
 as display names. Answers that differ only in case, spacing, or punctuation are
-grouped, and revealed results show as a word cloud, sized by how many students
-gave each answer. The admin page lists every answer with a Hide button that
-removes it from the cloud. Text polls are never scored.
+grouped. Revealed results show as a bar chart, most common answer first, whose
+bars grow and reorder as answers arrive. "Show as word cloud" (on the poll's
+host page or the admin page) switches every screen to a word cloud and back.
+The admin page lists every answer with a Hide button that removes it from the
+results. Text polls are never scored.
 
 ## Development and verification
 

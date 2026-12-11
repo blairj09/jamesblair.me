@@ -37,7 +37,7 @@ for _, key in ipairs(KEYS) do
       local counts, words = {}, nil
       if poll.type == 'text' then words = textWords(key, true)
       else for i = 0, #poll.options - 1 do counts[i + 1] = tonumber(redis.call('HGET', key, 'c:' .. i) or '0') end end
-      table.insert(out, {kind='poll', id=poll.id, question=poll.question, options=poll.options, type=poll.type or 'choice', words=words,
+      table.insert(out, {kind='poll', id=poll.id, question=poll.question, options=poll.options, type=poll.type or 'choice', words=words, display=poll.display,
         open=poll.open, revealed=poll.revealed, expiresAt=poll.expiresAt, counts=counts,
         correct=poll.correct, limit=poll.limit, room=poll.room, scored=poll.scored,
         total=tonumber(redis.call('HGET', key, 'total') or '0')})
@@ -95,6 +95,7 @@ local poll = cjson.decode(raw)
 if action == 'update' then
   if input.open ~= nil then poll.open = input.open end
   if input.revealed ~= nil then poll.revealed = input.revealed end
+  if input.display ~= nil and poll.type == 'text' then poll.display = input.display end
   settle(key, poll)
   redis.call('HSET', key, 'meta', cjson.encode(poll))
 elseif action == 'reset' then
@@ -335,6 +336,7 @@ export default async function handler(req, res) {
       if (action === 'update') {
         if (typeof input.open === 'boolean') controls.open = input.open;
         if (typeof input.revealed === 'boolean') controls.revealed = input.revealed;
+        if (['bars', 'cloud'].includes(input.display)) controls.display = input.display;
         if (!Object.keys(controls).length) return fail(400, 'Nothing to change.');
       }
       const result = JSON.parse(await redis(['EVAL', controlScript, 1, 'stat121:poll:' + input.id, action, JSON.stringify(controls)]));

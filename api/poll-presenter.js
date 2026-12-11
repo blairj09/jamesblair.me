@@ -93,7 +93,7 @@ if action == 'results' then
   local poll = target and pollData(target)
   if not poll then return cjson.encode({error='missing'}) end
   local result = publicPoll(poll)
-  result.question, result.type = poll.question, poll.type or 'choice'
+  result.question, result.type, result.display = poll.question, poll.type or 'choice', poll.display or 'bars'
   if poll.type == 'text' then
     result.words = textWords(pollKey(poll.id), false)
     return cjson.encode(result)

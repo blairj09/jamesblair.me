@@ -38,7 +38,7 @@ function ordinal(n) {
   return n + (teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 }
 
-// Bright colors that read on the dark projector background.
+// Bright word-cloud colors that read on the dark projector background.
 const cloudColors = ['#e8ed62', '#f3f3e9', '#8fd3c1', '#f2a65a', '#b9c7ff', '#d3d6bb'];
 
 function renderPoll(poll) {
@@ -48,7 +48,7 @@ function renderPoll(poll) {
   $('choices').hidden = text;
   $('cloud').hidden = !text || !poll.revealed;
   if (text) {
-    if (poll.revealed && typeof window.stat121Cloud === 'function') window.stat121Cloud($('cloud'), poll.words, { colors: cloudColors });
+    if (poll.revealed && typeof window.stat121TextResults === 'function') window.stat121TextResults($('cloud'), poll, { colors: cloudColors });
     return;
   }
   $('choices').replaceChildren(...poll.options.map((option, index) => {

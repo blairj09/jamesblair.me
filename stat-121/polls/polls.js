@@ -179,7 +179,7 @@
     $('hidden-results').hidden = next.revealed;
     $('chart').hidden = !next.revealed || text;
     $('cloud').hidden = !next.revealed || !text;
-    if (text && next.revealed && typeof window.stat121Cloud === 'function') window.stat121Cloud($('cloud'), next.words);
+    if (text && next.revealed && typeof window.stat121TextResults === 'function') window.stat121TextResults($('cloud'), next);
     if (!text && next.revealed && next.counts) {
       next.counts.forEach((count, i) => {
         const percentage = next.total ? Math.round(count / next.total * 100) : 0;
@@ -190,6 +190,8 @@
     }
     $('toggle-open').textContent = next.open ? 'Close voting' : 'Reopen voting';
     $('toggle-results').textContent = next.revealed ? 'Hide results' : 'Reveal results';
+    $('toggle-display').hidden = !text;
+    $('toggle-display').textContent = next.display === 'cloud' ? 'Show as bar chart' : 'Show as word cloud';
     const voted = text ? typeof next.answer === 'string' : Number.isInteger(next.vote);
     $('vote-options').disabled = voted || !next.open || busy;
     $('text-answer').disabled = voted || !next.open || busy;
@@ -198,7 +200,7 @@
     $('vote-confirmation').hidden = !voted;
     if (voted && text) {
       $('text-answer').value = next.answer;
-      $('vote-confirmation').textContent = `You answered “${next.answer}”. ${next.revealed ? 'See how it compares in the word cloud.' : 'The word cloud appears when your instructor reveals it.'}`;
+      $('vote-confirmation').textContent = `You answered “${next.answer}”. ${next.revealed ? 'See how it compares with the class.' : 'Class answers appear when your instructor reveals them.'}`;
     } else if (voted) {
       const letter = (i) => String.fromCharCode(65 + i);
       $('vote-confirmation').textContent = next.revealed && Number.isInteger(next.correct)
@@ -243,12 +245,12 @@
     busy = true;
     readVersion++;
     clearTimeout(timer);
-    $('toggle-open').disabled = $('toggle-results').disabled = true;
+    $('toggle-open').disabled = $('toggle-results').disabled = $('toggle-display').disabled = true;
     try { render(await request('PATCH', change)); message(''); }
     catch (error) { message(error.message); }
     finally {
       busy = false;
-      $('toggle-open').disabled = $('toggle-results').disabled = false;
+      $('toggle-open').disabled = $('toggle-results').disabled = $('toggle-display').disabled = false;
       refresh();
     }
   }
@@ -314,6 +316,7 @@
   });
   $('toggle-open').addEventListener('click', () => control({ open: !poll.open }));
   $('toggle-results').addEventListener('click', () => control({ revealed: !poll.revealed }));
+  $('toggle-display').addEventListener('click', () => control({ display: poll.display === 'cloud' ? 'bars' : 'cloud' }));
   $('copy-link').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(studentUrl(pollId));

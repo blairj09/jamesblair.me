@@ -30,7 +30,7 @@ Start from the most recent archived deck, such as
   takes points to fall from 100 to 50 (default 60).
 - For a typed answer instead of choices, use
   `<form class="poll" data-poll data-poll-type="text">` with only a `<legend>`.
-  Students type up to 40 characters, and the class sees a word cloud. Text
+  Students type up to 40 characters, and the class sees a bar chart or word cloud. Text
   questions earn no points. The deck's own results code should draw `words`
   (`[{ text, count }]`) from the presenter results for these slides.
 - To keep a question live on the next slide, such as an answer walkthrough, add

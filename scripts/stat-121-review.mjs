@@ -15,7 +15,7 @@
 //   <article class="slide" id="slug"> … <form data-poll [data-poll-question="Short text"] [data-poll-limit="45"]>
 //     <legend>Question</legend> <button class="choice" [data-correct]>Answer</button> …
 //   <form data-poll data-poll-type="text"><legend>Question</legend></form> asks for a short typed answer
-//     instead, shown as a word cloud. Text questions earn no points.
+//     instead, shown as a bar chart or word cloud. Text questions earn no points.
 //   <article class="slide" id="answer-slide" data-poll-follow="slug"> keeps that poll live on another slide.
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -130,7 +130,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     if (command === 'check' && target) {
       const { polls, follow, problems } = readDeck(await readFile(target, 'utf8'));
-      for (const poll of polls) console.log(poll.type === 'text' ? `${poll.slide}: free text, word cloud · ${poll.question}` : `${poll.slide}: ${poll.options.length} choices, answer ${poll.correct === null ? 'none' : String.fromCharCode(65 + poll.correct)} · ${poll.question}`);
+      for (const poll of polls) console.log(poll.type === 'text' ? `${poll.slide}: free text · ${poll.question}` : `${poll.slide}: ${poll.options.length} choices, answer ${poll.correct === null ? 'none' : String.fromCharCode(65 + poll.correct)} · ${poll.question}`);
       for (const [slide, slug] of Object.entries(follow)) console.log(`${slide} → keeps ${slug} live`);
       for (const problem of problems) console.log('• ' + problem);
       process.exitCode = problems.length ? 1 : 0;

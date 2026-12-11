@@ -1,6 +1,6 @@
 // Free-text polls. Each student sends one short answer. Answers that match
-// (ignoring case, spacing, and punctuation) are grouped into one word in the
-// class word cloud, and the instructor can hide any word from the cloud.
+// (ignoring case, spacing, and punctuation) are grouped into one entry in the
+// class's bar chart or word cloud, and the instructor can hide any entry.
 import { isOffensive } from './_poll-names.js';
 
 export const MAX_ANSWER = 40;
@@ -20,7 +20,7 @@ export function cleanAnswer(value) {
 
 // Poll hash fields for a text poll: v:<voter> the answer's key, a:<voter> the
 // answer as that student typed it, w:<key> count,
-// d:<key> the first spelling seen (shown in the cloud), h:<key> hidden by the instructor.
+// d:<key> the first spelling seen (shown to the class), h:<key> hidden by the instructor.
 export const TEXT_LUA = `
 local function textWords(pollKey, withHidden)
   local fields = redis.call('HGETALL', pollKey)
