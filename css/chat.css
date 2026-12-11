@@ -23,8 +23,8 @@
 .chat-input-container { display: flex; padding: 14px; border-top: 1px solid var(--line); gap: 12px; }
 .chat-input { flex: 1; min-width: 0; border: 0; padding: 10px; background: transparent; color: var(--ink); font-size: 14px; }
 .chat-input::placeholder { color: var(--muted); opacity: 1; }
-.send-btn { display: inline-flex; align-items: center; gap: 15px; background: var(--citron); color: #24251f; border: 0; padding: 12px 18px; font-weight: 500; font-size: 13px; }
-.send-btn:hover:not(:disabled) { background: #d5db50; }.send-btn svg { width: 16px; height: 16px; }
+.send-btn { display: inline-flex; align-items: center; gap: 15px; background: var(--citron); color: var(--on-citron); border: 0; padding: 12px 18px; font-weight: 500; font-size: 13px; }
+.send-btn:hover:not(:disabled) { background: var(--citron-hover); }.send-btn svg { width: 16px; height: 16px; }
 .chat-loading,.chat-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 24px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line); }
 .chat-status { justify-content: space-between; }
 .loading-spinner { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin 1s linear infinite; }

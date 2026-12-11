@@ -1,0 +1,24 @@
+{
+  "note": "Files that still carry their own colour literals, with the most they may hold. Counts only go down: replace a literal with a brand token, then run node scripts/check-brand.mjs --write-baseline. See scripts/check-brand.mjs.",
+  "colors": {
+    "css/classroom.css": 25,
+    "projects/nanas-garden/index.html": 22,
+    "stat-121/fall-2026/exam-1/exam.css": 15,
+    "stat-121/fall-2026/final-review/index.html": 8,
+    "stat-121/intro/deck.css": 47,
+    "stat-121/polls/admin/admin.css": 29,
+    "stat-121/polls/polls.css": 34,
+    "stat-121/polls/room/room.css": 11,
+    "stat-121/sampling/style.css": 80,
+    "stat-121/spiritual-thoughts/thoughts.css": 21,
+    "stat-121/t-tests/style.css": 48,
+    "talks/byu-ai-careers/talk.css": 32
+  },
+  "unbrandedPages": {
+    "projects/nanas-garden/index.html": "Standalone birthday game with its own art direction.",
+    "stat-121/fall-2026/final-review/index.html": "Self-contained review deck.",
+    "stat-121/polls/room/index.html": "Live poll room projected in class, styled by room.css.",
+    "talks/byu-ai-careers/index.html": "Talk slides with their own deck styles (talk.css).",
+    "tools/index.html": "Redirect stub."
+  }
+}
