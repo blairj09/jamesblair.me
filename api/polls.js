@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { DEFAULT_LIMIT, LEADERBOARD_LUA } from './_leaderboard.js';
 
 const TTL = 7 * 24 * 60 * 60;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -7,7 +8,7 @@ const voterPattern = /^[a-zA-Z0-9-]{20,80}$/;
 
 // One atomic operation keeps voting, closing a poll, and reading counts consistent
 // across independent Vercel instances. The whole poll expires after seven days.
-export const POLL_SCRIPT = `
+export const POLL_SCRIPT = LEADERBOARD_LUA + `
 local action = ARGV[1]
 local input = cjson.decode(ARGV[2])
 local key = KEYS[1]
@@ -24,8 +25,10 @@ if action == 'update' then
   if not host then return cjson.encode({error='unauthorized'}) end
   if input.open ~= nil then poll.open = input.open end
   if input.revealed ~= nil then poll.revealed = input.revealed end
+  settle(key, poll)
   redis.call('HSET', key, 'meta', cjson.encode(poll))
 end
+local now = tonumber(ARGV[6]) or 0
 if action == 'vote' then
   local previous = redis.call('HGET', key, 'v:' .. ARGV[4])
   if previous then return cjson.encode({accepted=true, alreadyVoted=true}) end
@@ -36,6 +39,12 @@ if action == 'vote' then
   redis.call('HSET', key, 'v:' .. ARGV[4], input.option)
   redis.call('HINCRBY', key, 'c:' .. input.option, 1)
   redis.call('HINCRBY', key, 'total', 1)
+  if type(poll.correct) == 'number' then
+    local shown = tonumber(poll.shownAt) or tonumber(poll.createdAt) or now
+    local elapsed = math.max(0, now - shown)
+    redis.call('HSET', key, 'p:' .. ARGV[4], pointsFor(input.option == poll.correct, elapsed, tonumber(poll.limit) or ${DEFAULT_LIMIT}),
+      'ms:' .. ARGV[4], elapsed)
+  end
   return cjson.encode({accepted=true, alreadyVoted=false})
 end
 local result = {
@@ -49,13 +58,37 @@ if host or poll.revealed then
     counts[i+1] = tonumber(redis.call('HGET', key, 'c:' .. i) or '0')
   end
   result.counts = counts
+  if type(poll.correct) == 'number' then result.correct = poll.correct end
 end
+result.scored = type(poll.correct) == 'number'
 if ARGV[4] ~= '' then
   local vote = redis.call('HGET', key, 'v:' .. ARGV[4])
   if vote then result.vote = tonumber(vote) end
+  if vote and poll.revealed and type(poll.correct) == 'number' then
+    result.points = tonumber(redis.call('HGET', key, 'p:' .. ARGV[4]) or '0')
+  end
 end
 return cjson.encode(result)
 `;
+
+// Optional leaderboard settings for a new poll: the correct option's index and
+// the seconds over which points fall from 1000 to 500.
+export function scoringOf(input, optionCount) {
+  const value = {};
+  if (input.correct !== undefined && input.correct !== null) {
+    if (!Number.isInteger(input.correct) || input.correct < 0 || input.correct >= optionCount) {
+      return { error: 'Choose which answer is correct.' };
+    }
+    value.correct = input.correct;
+  }
+  if (input.limit !== undefined && input.limit !== null) {
+    if (!Number.isInteger(input.limit) || input.limit < 5 || input.limit > 600) {
+      return { error: 'Set the scoring time between 5 and 600 seconds.' };
+    }
+    value.limit = input.limit;
+  }
+  return { value };
+}
 
 function authorized(actual, expected) {
   if (typeof actual !== 'string' || !expected) return false;
@@ -76,7 +109,7 @@ async function execute(action, id, input, hostToken = '', voter = '') {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(['EVAL', POLL_SCRIPT, 1, `stat121:poll:${id}`,
-      action, JSON.stringify(input), hostToken ? hash(hostToken) : '', voter ? hash(voter) : '', TTL]),
+      action, JSON.stringify(input), hostToken ? hash(hostToken) : '', voter ? hash(voter) : '', TTL, Date.now()]),
     signal: AbortSignal.timeout(8000)
   });
   if (!response.ok) throw new Error('Storage unavailable');
@@ -123,10 +156,12 @@ export default async function handler(req, res) {
         options.some(x => !x || x.length > 120) || new Set(options.map(x => x.toLowerCase())).size !== options.length) {
       return fail(400, 'Enter a question and 2–6 different answers.');
     }
+    const scoring = scoringOf(input, options.length);
+    if (scoring.error) return fail(400, scoring.error);
     id = randomBytes(12).toString('hex');
     hostToken = randomBytes(32).toString('hex');
     action = 'create';
-    payload = { id, question, options, open: true, revealed: false,
+    payload = { id, question, options, open: true, revealed: false, createdAt: Date.now(), ...scoring.value,
       expiresAt: new Date(Date.now() + TTL * 1000).toISOString(), hostHash: hash(hostToken) };
   } else {
     if (typeof id !== 'string' || !idPattern.test(id)) return fail(400, 'Invalid poll link.');
