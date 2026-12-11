@@ -13,7 +13,57 @@
 // (or through the private hosted presenter link). As the slides change, the
 // class's phones follow to that slide's poll, and the instructor gets a small
 // control bar: QR code, open vote, reveal, and live results drawn on the slide.
-// Without a room, or for anyone not signed in, the script does nothing.
+// Without a room, or for anyone not signed in, the poll bar stays hidden.
+//
+// Every deck also gets a "Show Shiny" button that opens the BYU STAT 121 Shiny
+// app beside the slides. Turn it off with data-shiny="off" on the script tag,
+// or point it elsewhere with data-shiny-url="https://…". Decks that already
+// have their own #shiny-panel keep theirs.
+(() => {
+  'use strict';
+  const script = document.currentScript;
+  const setting = script?.dataset.shiny;
+  const url = script?.dataset.shinyUrl || 'https://rconnect.byu.edu/Stat121V2/';
+  if (setting === 'off' || !/^https:\/\//.test(url)) return;
+  const css = `
+  .ls-toggle{position:fixed;left:14px;bottom:14px;z-index:2147482998;font:600 13px/1.2 Archivo,system-ui,sans-serif;color:#f3f3e9;
+    background:#24251f;border:1px solid #63664f;padding:8px 11px;cursor:pointer;box-shadow:0 6px 24px #0004}
+  .ls-toggle:hover{background:#4f541d}
+  .ls-panel{position:fixed;top:0;right:0;bottom:0;width:min(46vw,760px);z-index:2147482997;display:grid;grid-template-rows:auto 1fr;
+    background:#24251f;border-left:1px solid #63664f;box-shadow:-8px 0 30px #0005}
+  .ls-panel[hidden]{display:none}
+  .ls-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;color:#f3f3e9;font:600 13px/1.2 Archivo,system-ui,sans-serif}
+  .ls-bar a{color:#e8ed62}
+  .ls-panel iframe{display:block;width:100%;height:100%;border:0;background:#fff;color-scheme:light}
+  @media (max-width:800px){.ls-panel{width:100vw}}
+  @media print{.ls-toggle,.ls-panel{display:none!important}}`;
+  function start() {
+    if (document.getElementById('shiny-panel')) return;
+    const style = document.createElement('style');
+    if (script.nonce) style.nonce = script.nonce;
+    style.textContent = css;
+    document.head.append(style);
+    const toggle = Object.assign(document.createElement('button'), { type: 'button', className: 'ls-toggle', textContent: 'Show Shiny' });
+    toggle.setAttribute('aria-expanded', 'false');
+    const panel = Object.assign(document.createElement('aside'), { className: 'ls-panel', hidden: true });
+    panel.setAttribute('aria-label', 'BYU Shiny analysis app');
+    const bar = Object.assign(document.createElement('div'), { className: 'ls-bar' });
+    bar.append(Object.assign(document.createElement('strong'), { textContent: 'BYU Shiny analysis app' }),
+      Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open in a new tab \u2197' }));
+    const frame = Object.assign(document.createElement('iframe'), { title: 'BYU STAT 121 Shiny analysis app', referrerPolicy: 'no-referrer' });
+    panel.append(bar, frame);
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      toggle.textContent = panel.hidden ? 'Show Shiny' : 'Hide Shiny';
+      if (!panel.hidden && !frame.src) frame.src = url;
+    });
+    document.body.append(panel, toggle);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
 (() => {
   'use strict';
   const script = document.currentScript;
@@ -206,7 +256,7 @@
       if (showResults) refresh(); else clearResults();
     });
     ui.display = button('', () => control('display'));
-    ui.projector = Object.assign(document.createElement('a'), { textContent: 'Projector ↗', target: 'stat121-room-projector', rel: 'noopener' });
+    ui.projector = Object.assign(document.createElement('a'), { textContent: 'Projector \u2197', target: 'stat121-room-projector', rel: 'noopener' });
     ui.bar.append(ui.toggle, ui.status, ui.qrButton, ui.open, ui.reveal, ui.percent, ui.display, ui.projector);
     ui.qr = Object.assign(document.createElement('div'), { className: 'lp-qr', hidden: true, title: 'Click to close' });
     ui.qr.addEventListener('click', () => { ui.qr.hidden = true; });
@@ -218,7 +268,7 @@
       const small = qrSvg(studentLink);
       const wrap = document.createElement('div');
       if (big) wrap.append(big);
-      ui.qr.replaceChildren(wrap, Object.assign(document.createElement('p'), { textContent: 'Scan to join · ' + studentLink.replace(/^https?:\/\//, '') }));
+      ui.qr.replaceChildren(wrap, Object.assign(document.createElement('p'), { textContent: 'Scan to join \u00b7 ' + studentLink.replace(/^https?:\/\//, '') }));
       if (small) ui.corner.replaceChildren(small, Object.assign(document.createElement('small'), { textContent: 'Scan to vote' }));
     });
   }
@@ -277,7 +327,7 @@
       line = Object.assign(document.createElement('p'), { className: 'lp-count' });
       form.append(line);
     }
-    line.textContent = `${result.total} ${result.total === 1 ? 'response' : 'responses'} · ${result.revealed ? 'results revealed' : result.open ? 'voting open' : 'voting closed'}`;
+    line.textContent = `${result.total} ${result.total === 1 ? 'response' : 'responses'} \u00b7 ${result.revealed ? 'results revealed' : result.open ? 'voting open' : 'voting closed'}`;
   }
   function paint(form, result) {
     countLine(form, result);
@@ -322,7 +372,7 @@
           lastResult = result;
           const form = pollForm();
           if (form && showResults) paint(form, result);
-          if (!syncing) status(result.revealed ? 'Results revealed' : result.open ? `Voting open · ${result.total} in` : 'Voting closed');
+          if (!syncing) status(result.revealed ? 'Results revealed' : result.open ? `Voting open \u00b7 ${result.total} in` : 'Voting closed');
           controls();
         }
       } catch { /* Try again on the next tick. */ }

@@ -115,6 +115,11 @@ mark the current one with a class like `is-active`, or scroll). A deck with its
 own navigation can also call `window.livePolls.slide(id)`. Visitors who open the
 deck with `?room=` but aren't signed in see nothing extra.
 
+The same script also gives every deck a **Show Shiny** button (bottom left) that
+opens the BYU STAT 121 Shiny app in a panel beside the slides, for anyone viewing
+the deck. Add `data-shiny="off"` to the script tag to leave it out (for example,
+a talk outside the course), or `data-shiny-url="https://…"` to open a different app.
+
 ## Development and verification
 
 Use `vercel dev` with the three values above in an ignored `.env.local` file.
