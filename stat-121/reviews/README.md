@@ -27,7 +27,7 @@ Start from the most recent archived deck, such as
   answer with `data-correct`.
 - Optional on the form: `data-poll-question="…"` for a shorter question on
   students' phones, and `data-poll-limit="45"` to change how many seconds it
-  takes for the speed bonus to run out (default 60).
+  takes points to fall from 100 to 50 (default 60).
 - To keep a question live on the next slide, such as an answer walkthrough, add
   `data-poll-follow="short-slug"` to that slide's `<article>`.
 
@@ -51,9 +51,8 @@ presenting computer. Moving between slides opens each question, and
 leaderboard. Need another instructor link? Run
 `node scripts/stat-121-review.mjs link <room id>`.
 
-Scoring: a correct answer earns 10 points plus a speed bonus of up to 5. The
-bonus is 5 the moment the question appears and falls evenly to 0 at the time
-limit.
+Scoring: a correct answer earns 100 points if it comes in the moment the
+question appears, falling evenly to 50 at the time limit, then staying at 50.
 Wrong answers earn 0. Ties go to whoever answered their correct questions faster
 in total. Manage names and scores from `/stat-121/polls/admin/`: rename or remove
 a player, or reset the room's scores after a practice question.

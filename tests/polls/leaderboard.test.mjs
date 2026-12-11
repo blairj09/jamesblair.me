@@ -24,11 +24,11 @@ async function call(handler, method, body, { query = {}, headers = {} } = {}) {
 }
 
 describe('leaderboard scoring rules', () => {
-  test('gives 15 at once, 10 once the bonus runs out, and 0 for wrong answers', () => {
-    assert.equal(pointsFor(true, 0, 60), 15);
-    assert.equal(pointsFor(true, 36000, 60), 12);
-    assert.equal(pointsFor(true, 60000, 60), 10);
-    assert.equal(pointsFor(true, 600000, 60), 10);
+  test('gives 100 at once, 50 at the limit, and 0 for wrong answers', () => {
+    assert.equal(pointsFor(true, 0, 60), 100);
+    assert.equal(pointsFor(true, 36000, 60), 70);
+    assert.equal(pointsFor(true, 60000, 60), 50);
+    assert.equal(pointsFor(true, 600000, 60), 50);
     assert.equal(pointsFor(false, 0, 60), 0);
   });
   test('accepts ordinary names and blocks offensive or malformed ones', () => {
@@ -93,16 +93,16 @@ describe('review leaderboard on real Redis', { skip: process.env.POLL_TEST_REDIS
     await reveal(q1);
     const read = (await call(polls, 'GET', null, { query: { id: q1.id }, headers: { 'x-poll-voter': student(1) } })).body;
     assert.equal(read.correct, 1);
-    assert.equal(read.points, 15);
+    assert.equal(read.points, 95);
     const after = (await board(2)).body;
-    assert.deepEqual(after.leaderboard.map((p) => [p.name, p.score]), [['Ada L', 15], ['Grace', 13], ['Ada', 0], ['Linus', 0]]);
+    assert.deepEqual(after.leaderboard.map((p) => [p.name, p.score]), [['Ada L', 95], ['Grace', 75], ['Ada', 0], ['Linus', 0]]);
     assert.equal(after.me.rank, 2);
     assert.equal(after.leaderboard[0].voter, undefined, 'public board hides player IDs');
   });
   test('revealing twice does not double count', async () => {
     await reveal(q1, false);
     await reveal(q1, true);
-    assert.equal((await board(1)).body.me.score, 15);
+    assert.equal((await board(1)).body.me.score, 95);
   });
   test('keeps the first time a question was shown when it is shown again', async () => {
     await show(q2);
@@ -112,7 +112,7 @@ describe('review leaderboard on real Redis', { skip: process.env.POLL_TEST_REDIS
     await vote(q2, 3, 2);                   // 30 s into a 60 s default limit
     await reveal(q2);
     const top = (await board()).body.leaderboard;
-    assert.deepEqual(top.slice(0, 3).map((p) => [p.name, p.score]), [['Ada L', 15], ['Grace', 13], ['Linus', 13]]);
+    assert.deepEqual(top.slice(0, 3).map((p) => [p.name, p.score]), [['Ada L', 95], ['Grace', 75], ['Linus', 75]]);
     assert.equal(top[1].name, 'Grace', 'ties go to the faster total answer time');
   });
   test('admin can rename and remove players and reset scores', async () => {
@@ -123,7 +123,7 @@ describe('review leaderboard on real Redis', { skip: process.env.POLL_TEST_REDIS
     const list = await call(adminApi, 'GET', null, { query: { action: 'list' }, headers: { cookie } });
     const listed = list.body.rooms.find((r) => r.id === room.id);
     const grace = listed.players.find((p) => p.name === 'Grace');
-    assert.equal(grace.score, 13);
+    assert.equal(grace.score, 75);
     assert.equal(list.body.polls.find((p) => p.id === q1.id).correct, 1);
     assert.equal((await act('player-rename', { room: room.id, voter: grace.voter, name: 'Ada L' })).status, 409);
     assert.equal((await act('player-rename', { room: room.id, voter: grace.voter, name: 'Fuuck' })).status, 400);
@@ -145,6 +145,6 @@ describe('review leaderboard on real Redis', { skip: process.env.POLL_TEST_REDIS
     await call(polls, 'PATCH', { open: true }, { query: { id: q1.id }, headers: { 'x-poll-host': q1.hostToken } });
     await vote(q1, 1, 1);
     await reveal(q1);
-    assert.equal((await board(1)).body.me.score, 15, 'a reset question is timed from when it is shown again');
+    assert.equal((await board(1)).body.me.score, 100, 'a reset question is timed from when it is shown again');
   });
 });

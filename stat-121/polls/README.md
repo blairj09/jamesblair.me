@@ -63,9 +63,8 @@ instructor/projector reads. Check your Vercel and Upstash quotas for your class 
 
 Review rooms have a leaderboard. Students pick a display name when they join a
 room (2 to 20 characters, unique in the room, checked against a word list).
-A poll with a correct answer is scored. A correct vote earns 10 points plus a
-speed bonus of up to 5 that runs out over the poll's time limit (60 seconds by
-default), counted from
+A poll with a correct answer is scored. A correct vote earns 100 points
+falling to 50 over the poll's time limit (60 seconds by default), counted from
 when the question first went live in the room. Points are added to the
 leaderboard only when results are revealed, so scores never give away the
 answer early. The projector view shows the top 10 after each reveal, and

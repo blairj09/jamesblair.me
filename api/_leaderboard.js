@@ -6,13 +6,11 @@
 // the answer by watching scores move.
 
 export const DEFAULT_LIMIT = 60;
-export const BASE_POINTS = 10;
-export const SPEED_BONUS = 5;
+export const BASE_POINTS = 50;
+export const SPEED_BONUS = 50;
 
-// Points for a correct answer: 10, plus a speed bonus of up to 5 that falls
-// evenly to 0 over `limit` seconds from when the question is shown. Wrong
-// answers get 0. Correctness drives the standings; speed separates players
-// who got the same questions right.
+// Points for a correct answer: 100 the moment the question is shown, falling
+// evenly to 50 at `limit` seconds, then 50 after that. Wrong answers get 0.
 export function pointsFor(correct, elapsedMs, limitSeconds = DEFAULT_LIMIT) {
   if (!correct) return 0;
   const fraction = Math.max(0, 1 - elapsedMs / (limitSeconds * 1000));
