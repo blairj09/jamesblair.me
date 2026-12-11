@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://jamesblair.me/stat-121/fall-2026/final-review/">
   <meta name="theme-color" content="#24251f">
   <meta name="description" content="A 30-minute STAT 121 final exam review for Fall 2026.">
   <title>STAT 121 Final Review, Fall 2026</title>
@@ -1162,6 +1162,37 @@
     deck.classList.add("ready");
     controls.hidden = false;
     showSlide(slideIndexFromHash());
+  </script>
+  <style>
+    .class-share { display: block; margin-top: .25rem; font-size: .72em; color: var(--muted); font-weight: 400; }
+    .choice[aria-pressed="true"] .class-share, .choice[data-correct][aria-pressed="true"] .class-share { color: inherit; }
+    .class-note { font-size: .8em; color: var(--muted); }
+  </style>
+  <script>
+    // Archive only: after a student picks an answer, show how the Fall 2026 class voted.
+    fetch("results.json").then((response) => response.json()).then(({ polls }) => {
+      for (const poll of polls) {
+        const form = document.querySelector("#" + CSS.escape(poll.slide) + " [data-poll]");
+        if (!form) continue;
+        const choices = [...form.querySelectorAll(".choice")];
+        if (choices.length !== poll.counts.length) continue;
+        form.addEventListener("click", (event) => {
+          if (!event.target.closest(".choice") || form.dataset.shared) return;
+          form.dataset.shared = "1";
+          choices.forEach((choice, index) => {
+            const share = Math.round(100 * poll.counts[index] / poll.total);
+            const label = document.createElement("small");
+            label.className = "class-share";
+            label.textContent = "Class: " + share + "%";
+            choice.append(label);
+          });
+          const note = document.createElement("p");
+          note.className = "class-note";
+          note.textContent = poll.total + " students answered this in class on December 10, 2026.";
+          form.append(note);
+        });
+      }
+    }).catch(() => {});
   </script>
 </body>
 </html>

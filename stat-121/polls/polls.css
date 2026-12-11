@@ -114,3 +114,5 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 20p
   .control-buttons > * { flex: 1 1 140px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar-fill { transition: none; } }
+.chart-row.correct .chart-label span:first-child { font-weight: 800; }
+.chart-row.correct .chart-label span:first-child::after { content: "  ✓ Correct"; color: #13674d; }

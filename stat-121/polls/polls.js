@@ -141,7 +141,7 @@
       track.append(fill);
       row.append(heading, track);
       chart.append(row);
-      return { count, fill };
+      return { count, fill, row };
     });
     $('join-panel').hidden = !(next.host || presenting);
     $('host-controls').hidden = !next.host || presenting;
@@ -178,6 +178,7 @@
         const percentage = next.total ? Math.round(count / next.total * 100) : 0;
         chartRows[i].count.textContent = `${count} · ${percentage}%`;
         chartRows[i].fill.style.width = `${percentage}%`;
+        chartRows[i].row.classList.toggle('correct', next.correct === i);
       });
     }
     $('toggle-open').textContent = next.open ? 'Close voting' : 'Reopen voting';
@@ -188,11 +189,17 @@
     $('vote-button').textContent = voted ? 'Vote submitted' : next.open ? 'Submit vote' : 'Voting is closed';
     $('vote-confirmation').hidden = !voted;
     if (voted) {
-      $('vote-confirmation').textContent = `You voted for ${next.options[next.vote]}. Thanks for adding your voice.`;
+      const letter = (i) => String.fromCharCode(65 + i);
+      $('vote-confirmation').textContent = next.revealed && Number.isInteger(next.correct)
+        ? (next.vote === next.correct
+          ? `Correct! You earned ${(next.points || 0).toLocaleString()} points.`
+          : `Not this time. The answer was ${letter(next.correct)}. ${next.options[next.correct]}`)
+        : next.scored ? `You chose ${letter(next.vote)}. Points appear when the results are revealed.`
+          : `You voted for ${next.options[next.vote]}. Thanks for adding your voice.`;
       const radio = $('vote-options').querySelector(`input[value="${next.vote}"]`);
       if (radio) radio.checked = true;
     }
-    $('vote-instruction').textContent = voted ? 'Your response has been counted.' : next.open ?
+    $('vote-instruction').textContent = voted ? (next.scored ? $('vote-confirmation').textContent : 'Your response has been counted.') : next.open ?
       'Choose one answer, then submit your vote.' : 'Your instructor has closed voting for this poll.';
     $('connection').textContent = 'Connected · Results refresh every 2 seconds';
   }

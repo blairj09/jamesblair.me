@@ -8,8 +8,8 @@
   <title>Poll Admin | STAT 121</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../polls.css">
-  <link rel="stylesheet" href="./admin.css">
-  <script src="./admin.js" defer></script>
+  <link rel="stylesheet" href="./admin.css?v=20261211-leaderboard">
+  <script src="./admin.js?v=20261211-leaderboard" defer></script>
 </head>
 <body class="polls-app">
   <header class="site-header">
@@ -37,7 +37,7 @@
       </div>
 
       <h2>Rooms</h2>
-      <p class="small">A room is one QR code that follows whichever poll is live.</p>
+      <p class="small">A room is one review session: one QR code that follows whichever poll is live, and its own leaderboard. Points count when you reveal a poll's results.</p>
       <div id="rooms" class="stack"></div>
 
       <div class="dash-head">
@@ -49,6 +49,10 @@
         <textarea id="new-question" rows="2" maxlength="240" required></textarea>
         <label for="new-options">Answers (one per line, 2–6)</label>
         <textarea id="new-options" rows="4" required></textarea>
+        <label for="new-correct">Correct answer for the leaderboard (optional)</label>
+        <input id="new-correct" maxlength="1" placeholder="Letter, e.g. B. Leave blank for an opinion poll.">
+        <label for="new-limit">Seconds for points to fall from 1000 to 500</label>
+        <input id="new-limit" type="number" min="5" max="600" step="1" value="60">
         <button type="submit">Create poll</button>
       </form>
       <form id="room-form" class="panel room-builder" hidden>
