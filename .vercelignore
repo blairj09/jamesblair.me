@@ -2,4 +2,7 @@
 mockups/
 
 # Maintenance scripts are not part of the published site.
-scripts/
+# The brand scripts stay: npm run build runs them on Vercel.
+scripts/*
+!scripts/build-brand.mjs
+!scripts/check-brand.mjs
