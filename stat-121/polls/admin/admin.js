@@ -57,14 +57,28 @@ function shortDate(iso) {
   return created.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
+// A text poll's answers, most common first, each with a control to hide it
+// from (or return it to) the chart the class sees.
+function answers(poll) {
+  const words = Array.isArray(poll.words) ? poll.words : [];
+  if (!words.length) return el('p', { class: 'small' }, 'No answers yet.');
+  return el('ul', { class: 'answers' }, ...words.map((word) => el('li', { class: word.hidden ? 'hidden-word' : '' },
+    el('span', {}, word.text),
+    el('b', {}, String(word.count)),
+    el('button', { type: 'button', class: 'secondary',
+      onclick: () => act('text-hide', { id: poll.id, word: word.key, hidden: !word.hidden }) }, word.hidden ? 'Show' : 'Hide'))));
+}
+
 function bars(poll) {
+  if (poll.type === 'text') return answers(poll);
   const total = poll.total || 0;
   return el('div', { class: 'bars' }, ...poll.options.map((option, index) => {
     const count = poll.counts?.[index] || 0;
     const pct = total ? Math.round(100 * count / total) : 0;
     const fill = el('i', { class: 'fill' });
     fill.style.width = pct + '%';
-    return el('div', { class: 'bar' }, fill, el('span', {}, option), el('b', {}, `${pct}% · ${count}`));
+    return el('div', { class: 'bar' + (poll.correct === index ? ' correct' : '') }, fill,
+      el('span', {}, (poll.correct === index ? '✓ ' : '') + option), el('b', {}, `${pct}% · ${count}`));
   }));
 }
 
@@ -78,7 +92,9 @@ function pollCard(poll, liveIn) {
         el('div', { class: 'meta' },
           el('span', { class: 'pill' + (poll.open ? ' open' : '') }, poll.open ? 'Voting open' : 'Closed'),
           poll.revealed && el('span', { class: 'pill revealed' }, 'Results revealed'),
-          liveIn.length && el('span', { class: 'pill live' }, 'Live in ' + liveIn.join(', ')),
+          Number.isInteger(poll.correct) && el('span', { class: 'pill' }, `Scored · ${poll.limit || 60}s`),
+          poll.type === 'text' && el('span', { class: 'pill' }, poll.display === 'cloud' ? 'Typed · word cloud' : 'Typed · bar chart'),
+          liveIn.length > 0 && el('span', { class: 'pill live' }, 'Live in ' + liveIn.join(', ')),
           el('span', {}, `${poll.total} response${poll.total === 1 ? '' : 's'} · created ${shortDate(poll.expiresAt)}`))),
       el('label', { class: 'select' }, box, 'Select')),
     bars(poll),
@@ -86,12 +102,32 @@ function pollCard(poll, liveIn) {
       el('button', { type: 'button', onclick: () => act('update', { id: poll.id, open: !poll.open }) }, poll.open ? 'Close voting' : 'Open voting'),
       el('button', { type: 'button', class: 'secondary', onclick: () => act('update', { id: poll.id, revealed: !poll.revealed }) },
         poll.revealed ? 'Hide results from class' : 'Reveal results to class'),
+      poll.type === 'text' && el('button', { type: 'button', class: 'secondary',
+        onclick: () => act('update', { id: poll.id, display: poll.display === 'cloud' ? 'bars' : 'cloud' }) },
+        poll.display === 'cloud' ? 'Show as bar chart' : 'Show as word cloud'),
       el('button', { type: 'button', class: 'secondary', onclick: () => act('reset', { id: poll.id },
         `Clear all ${poll.total} votes for “${poll.question}”? This can't be undone.`) }, 'Clear votes'),
       el('button', { type: 'button', class: 'danger', onclick: () => act('delete', { id: poll.id },
         `Delete “${poll.question}”? Rooms that use it will skip it. This can't be undone.`) }, 'Delete'),
       el('a', { href: poll.student, target: '_blank', rel: 'noopener' }, 'Student link ↗'),
       el('a', { href: poll.projector, target: '_blank', rel: 'noopener' }, 'Projector ↗')));
+}
+
+function leaderboard(room) {
+  const players = Array.isArray(room.players) ? room.players : [];
+  if (!players.length) return el('p', { class: 'small' }, 'No players have joined yet.');
+  return el('details', { class: 'leaderboard', open: players.length <= 12 },
+    el('summary', {}, `Leaderboard · ${players.length} player${players.length === 1 ? '' : 's'}`),
+    el('ol', {}, ...players.map((player) => el('li', {},
+      el('b', {}, String(player.rank)),
+      el('span', {}, player.name),
+      el('span', { class: 'small' }, `${player.score.toLocaleString()} pts · ${player.correct} correct`),
+      el('button', { type: 'button', class: 'secondary', onclick: () => {
+        const name = prompt(`Rename “${player.name}” to:`, player.name);
+        if (name && name.trim() !== player.name) act('player-rename', { room: room.id, voter: player.voter, name });
+      } }, 'Rename'),
+      el('button', { type: 'button', class: 'danger', onclick: () => act('player-remove', { room: room.id, voter: player.voter },
+        `Remove “${player.name}” from the leaderboard? Their points are deleted and that phone can't rejoin this room.`) }, 'Remove')))));
 }
 
 function roomCard(room, pollsById) {
@@ -111,10 +147,14 @@ function roomCard(room, pollsById) {
           room.current ? el('span', { class: 'pill live' }, 'A poll is live') : el('span', { class: 'pill' }, 'Lobby'),
           el('span', {}, `${room.polls.length} poll${room.polls.length === 1 ? '' : 's'} · created ${shortDate(room.expiresAt)}`)))),
     el('div', { class: 'room-polls' }, ...rows),
+    leaderboard(room),
     el('div', { class: 'actions' },
       room.presenter && el('a', { class: 'button', href: room.presenter, target: '_blank', rel: 'noopener' }, 'Present slides ↗'),
       el('a', { href: room.projector, target: '_blank', rel: 'noopener' }, 'Projector + QR ↗'),
       el('a', { href: room.student, target: '_blank', rel: 'noopener' }, 'Student link ↗'),
+      el('a', { href: room.student + '&view=leaderboard', target: '_blank', rel: 'noopener' }, 'Leaderboard ↗'),
+      el('button', { type: 'button', class: 'secondary', onclick: () => act('scores-reset', { room: room.id },
+        `Reset every score in “${room.title}”? Revealed questions are cleared so they can be asked again. Names stay.`) }, 'Reset scores'),
       el('button', { type: 'button', class: 'danger', onclick: () => act('room-delete', { room: room.id },
         `Delete the room “${room.title}”? Its QR code will stop working. The polls stay.`) }, 'Delete room')));
 }
@@ -172,11 +212,27 @@ $('#new-poll-toggle').addEventListener('click', () => {
   if (!form.hidden) $('#new-question').focus();
 });
 
+$('#new-text').addEventListener('change', (event) => {
+  $('#choice-fields').hidden = $('#choice-fields').disabled = event.target.checked;
+});
+
 $('#create-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const options = $('#new-options').value.split('\n').map((line) => line.trim()).filter(Boolean);
   try {
-    await call('create', { question: $('#new-question').value, options });
+    if ($('#new-text').checked) {
+      await call('create', { type: 'text', question: $('#new-question').value });
+      event.target.reset();
+      $('#choice-fields').hidden = $('#choice-fields').disabled = false;
+      event.target.hidden = true;
+      say('');
+      refresh();
+      return;
+    }
+    const letter = $('#new-correct').value.trim().toUpperCase();
+    const correct = letter ? letter.charCodeAt(0) - 65 : null;
+    if (letter && !(correct >= 0 && correct < options.length)) throw new Error(`Use a letter from A to ${String.fromCharCode(64 + options.length)} for the correct answer.`);
+    await call('create', { question: $('#new-question').value, options, correct, limit: correct === null ? null : Number($('#new-limit').value) });
     event.target.reset();
     event.target.hidden = true;
     say('');

@@ -1,5 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { POLL_SCRIPT } from './polls.js';
+import { POLL_SCRIPT, pollShape } from './polls.js';
+import { LEADERBOARD_LUA } from './_leaderboard.js';
+import { cleanName } from './_poll-names.js';
+import { RESPONSE_LUA, TEXT_LUA } from './_text-answers.js';
 
 // Instructor dashboard API. Sign in once with POLL_ADMIN_KEY; a signed, HttpOnly
 // cookie then authorizes listing and controlling every poll and room.
@@ -23,7 +26,7 @@ export function isAdmin(req, secret) {
     Number(expires) > Math.floor(Date.now() / 1000) && same(signature, sign('admin.' + expires, secret));
 }
 
-const summaryScript = `
+const summaryScript = LEADERBOARD_LUA + TEXT_LUA + `
 local out = {}
 for _, key in ipairs(KEYS) do
   local kind = string.match(key, '^stat121:(%a+):')
@@ -31,17 +34,20 @@ for _, key in ipairs(KEYS) do
     local raw = redis.call('HGET', key, 'meta')
     if raw then
       local poll = cjson.decode(raw)
-      local counts = {}
-      for i = 0, #poll.options - 1 do counts[i + 1] = tonumber(redis.call('HGET', key, 'c:' .. i) or '0') end
-      table.insert(out, {kind='poll', id=poll.id, question=poll.question, options=poll.options,
+      local counts, words = {}, nil
+      if poll.type == 'text' then words = textWords(key, true)
+      else for i = 0, #poll.options - 1 do counts[i + 1] = tonumber(redis.call('HGET', key, 'c:' .. i) or '0') end end
+      table.insert(out, {kind='poll', id=poll.id, question=poll.question, options=poll.options, type=poll.type or 'choice', words=words, display=poll.display,
         open=poll.open, revealed=poll.revealed, expiresAt=poll.expiresAt, counts=counts,
+        correct=poll.correct, limit=poll.limit, room=poll.room, scored=poll.scored,
         total=tonumber(redis.call('HGET', key, 'total') or '0')})
     end
   elseif kind == 'room' then
     local raw = redis.call('HGET', key, 'room')
     if raw then
       local room = cjson.decode(raw)
-      table.insert(out, {kind='room', id=room.id, title=room.title, polls=room.polls, expiresAt=room.expiresAt,
+      local players = standings(key)
+      table.insert(out, {kind='room', id=room.id, title=room.title, polls=room.polls, expiresAt=room.expiresAt, players=players,
         current=redis.call('HGET', key, 'current') or '',
         presenter=redis.call('EXISTS', 'stat121:presenter:' .. room.id) == 1})
     end
@@ -50,7 +56,7 @@ end
 return cjson.encode(out)
 `;
 
-const controlScript = `
+const controlScript = LEADERBOARD_LUA + RESPONSE_LUA + `
 local action, input = ARGV[1], cjson.decode(ARGV[2])
 local key = KEYS[1]
 if action == 'room' then
@@ -76,10 +82,9 @@ if action == 'room' then
     local nextRaw = redis.call('HGET', pollKey, 'meta')
     if not nextRaw then return cjson.encode({error='missing'}) end
     local poll = cjson.decode(nextRaw)
-    if not poll.revealed then
-      poll.open = true
-      redis.call('HSET', pollKey, 'meta', cjson.encode(poll))
-    end
+    showPoll(poll, tonumber(input.now))
+    if not poll.revealed then poll.open = true end
+    redis.call('HSET', pollKey, 'meta', cjson.encode(poll))
   end
   redis.call('HSET', key, 'current', input.current)
   return cjson.encode({ok=true})
@@ -90,15 +95,73 @@ local poll = cjson.decode(raw)
 if action == 'update' then
   if input.open ~= nil then poll.open = input.open end
   if input.revealed ~= nil then poll.revealed = input.revealed end
+  if input.display ~= nil and poll.type == 'text' then poll.display = input.display end
+  settle(key, poll)
   redis.call('HSET', key, 'meta', cjson.encode(poll))
 elseif action == 'reset' then
+  unsettle(key, poll)
   local fields = redis.call('HKEYS', key)
   for _, field in ipairs(fields) do
-    if string.sub(field, 1, 2) == 'v:' or string.sub(field, 1, 2) == 'c:' then redis.call('HDEL', key, field) end
+    if responseField(field) then redis.call('HDEL', key, field) end
   end
-  redis.call('HSET', key, 'total', 0)
+  redis.call('HSET', key, 'total', 0, 'meta', cjson.encode(poll))
+elseif action == 'text-hide' then
+  if poll.type ~= 'text' or redis.call('HEXISTS', key, 'w:' .. input.word) == 0 then return cjson.encode({error='missing'}) end
+  if input.hidden then redis.call('HSET', key, 'h:' .. input.word, '1')
+  else redis.call('HDEL', key, 'h:' .. input.word) end
 elseif action == 'delete' then
+  unsettle(key, poll)
   redis.call('DEL', key)
+end
+return cjson.encode({ok=true})
+`;
+
+// Leaderboard moderation for one room. Voters are identified by the hashed
+// browser ID that the room's standings report.
+const playerScript = RESPONSE_LUA + `
+local action, input, key = ARGV[1], cjson.decode(ARGV[2]), KEYS[1]
+if redis.call('EXISTS', key) == 0 then return cjson.encode({error='missing'}) end
+local function dropName(voter)
+  local fields = redis.call('HGETALL', key)
+  for i = 1, #fields, 2 do
+    if string.sub(fields[i], 1, 2) == 'n:' and fields[i + 1] == voter then redis.call('HDEL', key, fields[i]) end
+  end
+end
+if action == 'player-rename' then
+  if redis.call('HEXISTS', key, 'p:' .. input.voter) == 0 then return cjson.encode({error='player'}) end
+  local owner = redis.call('HGET', key, 'n:' .. input.key)
+  if owner and owner ~= input.voter then return cjson.encode({error='taken'}) end
+  dropName(input.voter)
+  redis.call('HSET', key, 'p:' .. input.voter, input.name, 'n:' .. input.key, input.voter)
+elseif action == 'player-remove' then
+  dropName(input.voter)
+  redis.call('HDEL', key, 'p:' .. input.voter, 's:' .. input.voter, 't:' .. input.voter, 'k:' .. input.voter)
+  redis.call('HSET', key, 'b:' .. input.voter, '1')
+elseif action == 'scores-reset' then
+  local fields = redis.call('HKEYS', key)
+  for _, field in ipairs(fields) do
+    local prefix = string.sub(field, 1, 2)
+    if prefix == 's:' or prefix == 't:' or prefix == 'k:' then redis.call('HDEL', key, field) end
+  end
+  local room = cjson.decode(redis.call('HGET', key, 'room'))
+  for _, pollId in ipairs(room.polls) do
+    local pollKey = 'stat121:poll:' .. pollId
+    local raw = redis.call('HGET', pollKey, 'meta')
+    if raw then
+      local poll = cjson.decode(raw)
+      if poll.scored then
+        poll.scored = false
+        poll.revealed = false
+        poll.open = false
+        local pollFields = redis.call('HKEYS', pollKey)
+        for _, field in ipairs(pollFields) do
+          if responseField(field) then redis.call('HDEL', pollKey, field) end
+        end
+        poll.shownAt = nil
+        redis.call('HSET', pollKey, 'total', 0, 'meta', cjson.encode(poll))
+      end
+    end
+  end
 end
 return cjson.encode({ok=true})
 `;
@@ -193,16 +256,12 @@ export default async function handler(req, res) {
     const input = bodyOf(req);
 
     if (action === 'create') {
-      const question = typeof input.question === 'string' ? input.question.trim() : '';
-      const options = Array.isArray(input.options) ? input.options.map((x) => typeof x === 'string' ? x.trim() : '').filter(Boolean) : [];
-      if (!question || question.length > 240 || options.length < 2 || options.length > 6 ||
-          options.some((x) => x.length > 120) || new Set(options.map((x) => x.toLowerCase())).size !== options.length) {
-        return fail(400, 'Enter a question and 2–6 different answers.');
-      }
+      const shape = pollShape(input);
+      if (shape.error) return fail(400, shape.error);
       const id = randomBytes(12).toString('hex');
-      const payload = { id, question, options, open: false, revealed: false,
+      const payload = { id, ...shape.value, open: false, revealed: false, createdAt: Date.now(),
         expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), hostHash: hash(randomBytes(32).toString('hex')) };
-      const result = JSON.parse(await redis(['EVAL', POLL_SCRIPT, 1, 'stat121:poll:' + id, 'create', JSON.stringify(payload), '', '', ttl]));
+      const result = JSON.parse(await redis(['EVAL', POLL_SCRIPT, 1, 'stat121:poll:' + id, 'create', JSON.stringify(payload), '', '', ttl, Date.now()]));
       if (result.error) return fail(503, 'Please try creating the poll again.');
       return res.status(201).json({ id });
     }
@@ -217,7 +276,19 @@ export default async function handler(req, res) {
       const room = { id, title, polls, expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
         hostHash: hash(randomBytes(32).toString('hex')) };
       const created = await redis(['EVAL',
-        "if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end redis.call('HSET', KEYS[1], 'room', ARGV[1], 'current', '') redis.call('EXPIRE', KEYS[1], ARGV[2]) return 1",
+        `if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+        redis.call('HSET', KEYS[1], 'room', ARGV[1], 'current', '')
+        redis.call('EXPIRE', KEYS[1], ARGV[2])
+        local room = cjson.decode(ARGV[1])
+        for _, pollId in ipairs(room.polls) do
+          local raw = redis.call('HGET', 'stat121:poll:' .. pollId, 'meta')
+          if raw then
+            local poll = cjson.decode(raw)
+            poll.room = room.id
+            redis.call('HSET', 'stat121:poll:' .. pollId, 'meta', cjson.encode(poll))
+          end
+        end
+        return 1`,
         1, 'stat121:room:' + id, JSON.stringify(room), ttl]);
       if (created !== 1) return fail(503, 'Please try creating the room again.');
       return res.status(201).json({ id, ...links(id) });
@@ -227,8 +298,25 @@ export default async function handler(req, res) {
           typeof input.current !== 'string' || (input.current !== '' && !idPattern.test(input.current))) {
         return fail(400, 'Invalid room request.');
       }
-      const result = JSON.parse(await redis(['EVAL', controlScript, 1, 'stat121:room:' + input.room, 'room', JSON.stringify({ current: input.current })]));
+      const result = JSON.parse(await redis(['EVAL', controlScript, 1, 'stat121:room:' + input.room, 'room', JSON.stringify({ current: input.current, now: Date.now() })]));
       if (result.error) return fail(result.error === 'missing' ? 404 : 400, 'That room or poll is unavailable.');
+      return res.status(200).json(result);
+    }
+    if (['player-rename', 'player-remove', 'scores-reset'].includes(action)) {
+      if (typeof input.room !== 'string' || !idPattern.test(input.room)) return fail(400, 'Invalid room.');
+      const data = {};
+      if (action !== 'scores-reset') {
+        if (typeof input.voter !== 'string' || !/^[a-f0-9]{64}$/.test(input.voter)) return fail(400, 'Invalid player.');
+        data.voter = input.voter;
+      }
+      if (action === 'player-rename') {
+        const checked = cleanName(input.name);
+        if (checked.error) return fail(400, checked.error);
+        Object.assign(data, { name: checked.name, key: checked.key });
+      }
+      const result = JSON.parse(await redis(['EVAL', playerScript, 1, 'stat121:room:' + input.room, action, JSON.stringify(data)]));
+      if (result.error === 'taken') return fail(409, 'Another player already has that name.');
+      if (result.error) return fail(404, 'That room or player is unavailable.');
       return res.status(200).json(result);
     }
     if (action === 'room-delete') {
@@ -236,12 +324,19 @@ export default async function handler(req, res) {
       await redis(['DEL', 'stat121:room:' + input.room, 'stat121:presenter:' + input.room, 'stat121:presenter:' + input.room + ':deck']);
       return res.status(200).json({ ok: true });
     }
-    if (['update', 'reset', 'delete'].includes(action)) {
+    if (['update', 'reset', 'delete', 'text-hide'].includes(action)) {
       if (typeof input.id !== 'string' || !idPattern.test(input.id)) return fail(400, 'Invalid poll.');
       const controls = {};
+      if (action === 'text-hide') {
+        if (typeof input.word !== 'string' || !input.word || input.word.length > 80 || typeof input.hidden !== 'boolean') {
+          return fail(400, 'Invalid word.');
+        }
+        Object.assign(controls, { word: input.word, hidden: input.hidden });
+      }
       if (action === 'update') {
         if (typeof input.open === 'boolean') controls.open = input.open;
         if (typeof input.revealed === 'boolean') controls.revealed = input.revealed;
+        if (['bars', 'cloud'].includes(input.display)) controls.display = input.display;
         if (!Object.keys(controls).length) return fail(400, 'Nothing to change.');
       }
       const result = JSON.parse(await redis(['EVAL', controlScript, 1, 'stat121:poll:' + input.id, action, JSON.stringify(controls)]));

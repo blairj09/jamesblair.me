@@ -112,7 +112,11 @@
     choices.querySelectorAll('label').forEach(el => el.remove());
     const chart = $('chart');
     chart.replaceChildren();
-    chartRows = next.options.map((option, i) => {
+    const text = next.type === 'text';
+    choices.hidden = text;
+    $('text-entry').hidden = !text;
+    $('text-answer').required = text;
+    chartRows = (text ? [] : next.options).map((option, i) => {
       const label = document.createElement('label');
       label.className = 'vote-choice';
       const radio = document.createElement('input');
@@ -141,7 +145,7 @@
       track.append(fill);
       row.append(heading, track);
       chart.append(row);
-      return { count, fill };
+      return { count, fill, row };
     });
     $('join-panel').hidden = !(next.host || presenting);
     $('host-controls').hidden = !next.host || presenting;
@@ -171,29 +175,45 @@
     $('poll-status').classList.toggle('closed', !next.open);
     $('response-count').textContent = `${next.total} ${next.total === 1 ? 'response' : 'responses'}`;
     $('live-label').textContent = next.open ? 'Live' : 'Final';
+    const text = next.type === 'text';
     $('hidden-results').hidden = next.revealed;
-    $('chart').hidden = !next.revealed;
-    if (next.revealed && next.counts) {
+    $('chart').hidden = !next.revealed || text;
+    $('cloud').hidden = !next.revealed || !text;
+    if (text && next.revealed && typeof window.stat121TextResults === 'function') window.stat121TextResults($('cloud'), next);
+    if (!text && next.revealed && next.counts) {
       next.counts.forEach((count, i) => {
         const percentage = next.total ? Math.round(count / next.total * 100) : 0;
         chartRows[i].count.textContent = `${count} · ${percentage}%`;
         chartRows[i].fill.style.width = `${percentage}%`;
+        chartRows[i].row.classList.toggle('correct', next.correct === i);
       });
     }
     $('toggle-open').textContent = next.open ? 'Close voting' : 'Reopen voting';
     $('toggle-results').textContent = next.revealed ? 'Hide results' : 'Reveal results';
-    const voted = Number.isInteger(next.vote);
+    $('toggle-display').hidden = !text;
+    $('toggle-display').textContent = next.display === 'cloud' ? 'Show as bar chart' : 'Show as word cloud';
+    const voted = text ? typeof next.answer === 'string' : Number.isInteger(next.vote);
     $('vote-options').disabled = voted || !next.open || busy;
+    $('text-answer').disabled = voted || !next.open || busy;
     $('vote-button').disabled = voted || !next.open || busy;
-    $('vote-button').textContent = voted ? 'Vote submitted' : next.open ? 'Submit vote' : 'Voting is closed';
+    $('vote-button').textContent = voted ? (text ? 'Answer submitted' : 'Vote submitted') : next.open ? (text ? 'Submit answer' : 'Submit vote') : 'Voting is closed';
     $('vote-confirmation').hidden = !voted;
-    if (voted) {
-      $('vote-confirmation').textContent = `You voted for ${next.options[next.vote]}. Thanks for adding your voice.`;
+    if (voted && text) {
+      $('text-answer').value = next.answer;
+      $('vote-confirmation').textContent = `You answered “${next.answer}”. ${next.revealed ? 'See how it compares with the class.' : 'Class answers appear when your instructor reveals them.'}`;
+    } else if (voted) {
+      const letter = (i) => String.fromCharCode(65 + i);
+      $('vote-confirmation').textContent = next.revealed && Number.isInteger(next.correct)
+        ? (next.vote === next.correct
+          ? `Correct! You earned ${(next.points || 0).toLocaleString()} points.`
+          : `Not this time. The answer was ${letter(next.correct)}. ${next.options[next.correct]}`)
+        : next.scored ? `You chose ${letter(next.vote)}. Points appear when the results are revealed.`
+          : `You voted for ${next.options[next.vote]}. Thanks for adding your voice.`;
       const radio = $('vote-options').querySelector(`input[value="${next.vote}"]`);
       if (radio) radio.checked = true;
     }
-    $('vote-instruction').textContent = voted ? 'Your response has been counted.' : next.open ?
-      'Choose one answer, then submit your vote.' : 'Your instructor has closed voting for this poll.';
+    $('vote-instruction').textContent = voted ? (next.scored ? $('vote-confirmation').textContent : 'Your response has been counted.') : next.open ?
+      (text ? 'Type a word or short phrase, then submit.' : 'Choose one answer, then submit your vote.') : 'Your instructor has closed voting for this poll.';
     $('connection').textContent = 'Connected · Results refresh every 2 seconds';
   }
 
@@ -225,18 +245,27 @@
     busy = true;
     readVersion++;
     clearTimeout(timer);
-    $('toggle-open').disabled = $('toggle-results').disabled = true;
+    $('toggle-open').disabled = $('toggle-results').disabled = $('toggle-display').disabled = true;
     try { render(await request('PATCH', change)); message(''); }
     catch (error) { message(error.message); }
     finally {
       busy = false;
-      $('toggle-open').disabled = $('toggle-results').disabled = false;
+      $('toggle-open').disabled = $('toggle-results').disabled = $('toggle-display').disabled = false;
       refresh();
     }
   }
 
   $('add-answer').addEventListener('click', () => { addAnswer(); $('answer-fields').lastElementChild.querySelector('input').focus(); });
   addAnswer(); addAnswer(); addAnswer(); addAnswer();
+  $('text-type').addEventListener('change', () => {
+    const text = $('text-type').checked;
+    $('answer-fields').disabled = text;
+    $('answer-fields').hidden = text;
+    $('add-answer').hidden = text || answerCount >= 6;
+  });
+  $('text-answer').addEventListener('input', () => {
+    $('text-count').textContent = `${$('text-answer').value.length} / 40`;
+  });
   $('join-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const value = $('join-link').value.trim();
@@ -254,10 +283,10 @@
     $('create-button').disabled = true;
     $('create-button').textContent = 'Creating…';
     try {
-      const created = await request('POST', {
-        action: 'create', question: $('question').value,
-        options: [...$('answer-fields').querySelectorAll('input')].map(input => input.value)
-      }, null, $('admin-key').value);
+      const created = await request('POST', $('text-type').checked
+        ? { action: 'create', type: 'text', question: $('question').value }
+        : { action: 'create', question: $('question').value,
+          options: [...$('answer-fields').querySelectorAll('input')].map(input => input.value) }, null, $('admin-key').value);
       saved.unshift({ id: created.id, question: created.question, hostToken: created.hostToken, expiresAt: created.expiresAt });
       localStorage.setItem('stat121-polls', JSON.stringify(saved.slice(0, 30)));
       $('admin-key').value = '';
@@ -271,19 +300,23 @@
   });
   $('vote-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (busy || !poll?.open || Number.isInteger(poll.vote) || !Number.isInteger(selected)) return;
+    const text = poll?.type === 'text';
+    const answer = $('text-answer').value.trim();
+    if (busy || !poll?.open || Number.isInteger(poll.vote) || typeof poll.answer === 'string' ||
+        (text ? !answer : !Number.isInteger(selected))) return;
     busy = true;
     readVersion++;
     clearTimeout(timer);
     $('vote-button').disabled = true;
     try {
-      await request('POST', { option: selected });
+      await request('POST', text ? { text: answer } : { option: selected });
       message('');
     } catch (error) { message(error.message); }
     finally { busy = false; refresh(); }
   });
   $('toggle-open').addEventListener('click', () => control({ open: !poll.open }));
   $('toggle-results').addEventListener('click', () => control({ revealed: !poll.revealed }));
+  $('toggle-display').addEventListener('click', () => control({ display: poll.display === 'cloud' ? 'bars' : 'cloud' }));
   $('copy-link').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(studentUrl(pollId));

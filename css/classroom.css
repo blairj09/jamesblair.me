@@ -90,3 +90,12 @@
 .intro-deck:has(.slide--teach.is-active) { --ink: #24251f; --muted: #4f541d; --blue: #626a20; --sky: #4f541d; --line: #a2a847; }
 .intro-deck:has(.slide--teach.is-active) .nav-button:hover:not(:disabled) { color: #e8ed62; }
 .intro-deck .teach-statement { max-width: 22ch; font-size: clamp(2.2rem, 4.8vw, 6.4rem); }
+
+/* Past semesters accordion on /stat-121/ */
+.semester-archive summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; cursor: pointer; list-style: none; padding: 6px 0 18px; border-bottom: 1px solid var(--line); }
+.semester-archive summary::-webkit-details-marker { display: none; }
+.semester-archive summary h2 { font-size: 30px; }
+.semester-archive summary:hover h2 { color: var(--accent); }
+.semester-archive .disclosure-icon { transition: transform .18s ease; }
+.semester-archive[open] .disclosure-icon { transform: rotate(45deg); }
+#semesters { margin-top: 72px; }

@@ -7,9 +7,11 @@
   <meta name="referrer" content="no-referrer">
   <title>Live Class Polls | STAT 121</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./polls.css">
+  <link rel="stylesheet" href="./polls.css?v=20261211-bars">
   <script src="./vendor/qrcode.js" defer></script>
-  <script src="./polls.js" defer></script>
+  <script src="./cloud.js?v=20261211-bars" defer></script>
+  <script src="./answers.js?v=20261211-bars" defer></script>
+  <script src="./polls.js?v=20261211-bars" defer></script>
     <script defer src="/analytics.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +49,7 @@
           <form id="create-form">
             <label for="question">Question</label>
             <textarea id="question" rows="2" maxlength="240" required placeholder="Which sampling method would you use?"></textarea>
+            <label class="type-toggle"><input id="text-type" type="checkbox"> Students type a short answer</label>
             <fieldset id="answer-fields">
               <legend>Answer choices</legend>
             </fieldset>
@@ -76,6 +79,11 @@
           <p id="vote-instruction">Choose one answer, then submit your vote.</p>
           <form id="vote-form">
             <fieldset id="vote-options"><legend class="sr-only">Choose an answer</legend></fieldset>
+            <div id="text-entry" hidden>
+              <label for="text-answer" class="sr-only">Your answer</label>
+              <input id="text-answer" type="text" maxlength="40" autocomplete="off" placeholder="A word or short phrase">
+              <p id="text-count" class="text-answer-count" aria-live="polite">0 / 40</p>
+            </div>
             <button id="vote-button" type="submit">Submit vote</button>
           </form>
           <p id="vote-confirmation" class="confirmation" role="status" hidden></p>
@@ -89,6 +97,7 @@
             <p>Results will appear when your instructor reveals them.</p>
           </div>
           <div id="chart" hidden aria-label="Class poll results"></div>
+          <div id="cloud" hidden aria-label="Class answers, most common first"></div>
           <p id="connection" class="small" role="status">Connecting…</p>
         </section>
         <aside id="join-panel" class="panel qr-panel" hidden>
@@ -105,6 +114,7 @@
         <div class="control-buttons">
           <button id="toggle-open" class="secondary" type="button">Close voting</button>
           <button id="toggle-results" type="button">Reveal results</button>
+          <button id="toggle-display" class="secondary" type="button" hidden>Show as word cloud</button>
           <a id="present-link" class="button secondary" target="_blank" rel="noopener">Projector view ↗</a>
           <a href="./" class="button secondary">New poll</a>
         </div>

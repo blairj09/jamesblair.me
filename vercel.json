@@ -14,6 +14,16 @@
       "permanent": true
     },
     {
+      "source": "/stat-121/exam-1",
+      "destination": "/stat-121/fall-2026/exam-1/",
+      "permanent": true
+    },
+    {
+      "source": "/stat-121/exam-1/:path*",
+      "destination": "/stat-121/fall-2026/exam-1/:path*",
+      "permanent": true
+    },
+    {
       "source": "/tools",
       "destination": "/projects/",
       "permanent": true

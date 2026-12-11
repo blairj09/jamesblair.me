@@ -1,4 +1,6 @@
 import { isAdmin } from './poll-admin.js';
+import { LEADERBOARD_LUA } from './_leaderboard.js';
+import { TEXT_LUA } from './_text-answers.js';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const origin = 'https://www.jamesblair.me';
@@ -9,21 +11,14 @@ const sessionLifetime = 8 * 60 * 60;
 const roomIdPattern = /^[a-f0-9]{24}$/;
 const codePattern = /^[a-f0-9]{36}$/;
 const tokenPattern = /^[a-f0-9]{64}$/;
-const pollSlugs = ['method', 'method-sleep', 'shuttle', 'p-value', 'commute-long', 'commute', 'commute-mid', 'commute-interval', 'commute-cell', 'score-model', 'score-adelie', 'intervals-penguin', 'intervals', 'residuals', 'exit', 'exit-width'];
-const slidePoll = {
-  method: 'method', 'method-sleep': 'method-sleep', shuttle: 'shuttle', 'p-value': 'p-value',
-  'commute-long': 'commute-long', commute: 'commute', 'commute-mid': 'commute-mid',
-  'commute-interval': 'commute-interval', 'commute-cell': 'commute-cell',
-  'score-model': 'score-model', 'score-adelie': 'score-adelie',
-  'intervals-penguin': 'intervals-penguin', intervals: 'intervals', residuals: 'residuals',
-  exit: 'exit', 'exit-width': 'exit-width', 'type-i': 'p-value',
-};
+const slugPattern = /^[a-z0-9-]{1,50}$/;
+const maxPolls = 40;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const matches = (pattern, value) => typeof value === 'string' && pattern.test(value);
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' &&
   a.length < 512 && timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
 
-const presenterScript = `
+const presenterScript = LEADERBOARD_LUA + TEXT_LUA + `
 local action, roomId, input = ARGV[1], ARGV[2], cjson.decode(ARGV[3])
 local roomKey = 'stat121:room:' .. roomId
 local configKey = KEYS[1]
@@ -58,8 +53,12 @@ if action == 'provision' then
   end
   local remaining = redis.call('TTL', roomKey)
   if remaining < 1 then return cjson.encode({error='missing'}) end
+  for slide, slug in pairs(input.follow or {}) do
+    if verified[slug] then verified['~' .. slide] = slug end
+  end
   redis.call('SET', configKey, cjson.encode(verified), 'EX', remaining)
-  redis.call('SET', configKey .. ':deck', input.deck, 'EX', remaining)
+  if type(input.deck) == 'string' then redis.call('SET', configKey .. ':deck', input.deck, 'EX', remaining)
+  else redis.call('DEL', configKey .. ':deck') end
   redis.call('SET', configKey .. ':login:' .. input.codeHash, '1', 'EX', math.min(input.loginLifetime, remaining))
   return cjson.encode({ready=true})
 end
@@ -71,7 +70,8 @@ end
 local config = cjson.decode(configRaw)
 local current = redis.call('HGET', roomKey, 'current')
 if action == 'slide' then
-  local target = config[input.slug] or ''
+  local pollSlug = config['~' .. input.slug] or input.slug
+  local target = config[pollSlug] or ''
   local poll = target ~= '' and pollData(target)
   if target ~= '' and not poll then return cjson.encode({error='missing'}) end
   if target ~= current then
@@ -80,24 +80,31 @@ if action == 'slide' then
       previous.open = false
       savePoll(previous)
     end
-    if poll and not poll.revealed then
-      poll.open = true
+    if poll then
+      showPoll(poll, tonumber(input.now))
+      if not poll.revealed then poll.open = true end
       savePoll(poll)
     end
     redis.call('HSET', roomKey, 'current', target)
   end
-  return cjson.encode({current=target,pollSlug=input.slug})
+  return cjson.encode({current=target, pollSlug=(target ~= '' and pollSlug or '')})
 end
 if action == 'results' then
   local target = config[input.slug]
   local poll = target and pollData(target)
   if not poll then return cjson.encode({error='missing'}) end
   local result = publicPoll(poll)
+  result.question, result.type, result.display = poll.question, poll.type or 'choice', poll.display or 'bars'
+  if poll.type == 'text' then
+    result.words = textWords(pollKey(poll.id), false)
+    return cjson.encode(result)
+  end
   local counts = {}
   for i = 0, #poll.options - 1 do
     counts[i + 1] = tonumber(redis.call('HGET', pollKey(poll.id), 'c:' .. i) or '0')
   end
-  result.counts, result.options, result.question = counts, poll.options, poll.question
+  result.counts, result.options = counts, poll.options
+  if type(poll.correct) == 'number' then result.correct = poll.correct end
   return cjson.encode(result)
 end
 if action == 'control' then
@@ -107,14 +114,37 @@ if action == 'control' then
   if not poll then return cjson.encode({error='missing'}) end
   if input.operation == 'open' then
     poll.open, poll.revealed = true, false
+  elseif input.operation == 'display' then
+    if poll.type == 'text' then poll.display = input.display end
   else
     poll.open, poll.revealed = false, true
+    settle(pollKey(poll.id), poll)
   end
   savePoll(poll)
   return cjson.encode(publicPoll(poll))
 end
 return cjson.encode({error='invalid'})
 `;
+
+// A review deck's polls: slide id -> { id, hostToken } for each slide that has
+// a poll. `follow` maps extra slides (such as an answer slide) to a poll slide,
+// so the class stays on that question.
+function validPolls(polls) {
+  if (!polls || typeof polls !== 'object' || Array.isArray(polls)) return false;
+  const slugs = Object.keys(polls);
+  return slugs.length > 0 && slugs.length <= maxPolls &&
+    slugs.every((slug) => slugPattern.test(slug) && matches(roomIdPattern, polls[slug]?.id) &&
+      matches(tokenPattern, polls[slug]?.hostToken)) &&
+    new Set(slugs.map((slug) => polls[slug].id)).size === slugs.length;
+}
+
+function validFollow(follow, polls) {
+  if (follow === undefined) return true;
+  if (!follow || typeof follow !== 'object' || Array.isArray(follow)) return false;
+  const pairs = Object.entries(follow);
+  return pairs.length <= 60 && pairs.every(([slide, slug]) =>
+    slugPattern.test(slide) && !Object.hasOwn(polls, slide) && Object.hasOwn(polls, slug));
+}
 
 function readBody(req, limit = 6500) {
   const input = req.body;
@@ -183,9 +213,10 @@ function canPresent(req, room, secret) {
 function page(res, html) {
   const nonce = randomBytes(18).toString('base64url');
   res.setHeader('Content-Security-Policy',
-    `default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self' https://rconnect.byu.edu; frame-ancestors 'none'; form-action 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'`);
+    `default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self' https://rconnect.byu.edu; frame-ancestors 'none'; form-action 'self'; script-src 'nonce-${nonce}' 'strict-dynamic'; style-src 'self' 'nonce-${nonce}'; font-src 'self' https://fonts.gstatic.com; connect-src 'self'`);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  return res.status(200).send(html.replace(/<(script|style)>/g, '<$1 nonce="' + nonce + '">'));
+  // Every inline or linked script and style in the deck gets this response's nonce.
+  return res.status(200).send(html.replace(/<(script|style)(?=[\s>])/g, '<$1 nonce="' + nonce + '"'));
 }
 
 const signinPage = `<!doctype html>
@@ -285,18 +316,17 @@ export default async function handler(req, res) {
   if (action === 'provision') {
     if (!same(req.headers['x-poll-admin'], secret)) return fail(403, 'Instructor access is required.');
     if (!matches(tokenPattern, input.roomToken) || !matches(codePattern, input.code) ||
-        typeof input.deck !== 'string' || !input.deck.startsWith('<!doctype html>') ||
-        !input.deck.includes('id="live-panel"') ||
-        !input.polls || Object.keys(input.polls).length !== pollSlugs.length ||
-        !pollSlugs.every((slug) => matches(roomIdPattern, input.polls[slug]?.id) &&
-          matches(tokenPattern, input.polls[slug]?.hostToken)) ||
-        new Set(pollSlugs.map((slug) => input.polls[slug].id)).size !== pollSlugs.length) {
+        // A public deck (already on the site) sends no copy; a private one is stored sealed.
+        (input.deck !== undefined && (typeof input.deck !== 'string' || !/^<!doctype html>/i.test(input.deck) ||
+          !(input.deck.includes('id="live-panel"') || input.deck.includes('/stat-121/polls/live-deck.js')))) ||
+        !validPolls(input.polls) || !validFollow(input.follow, input.polls)) {
       return fail(400, 'Invalid presenter room configuration.');
     }
     data = {
       codeHash: hash(input.code), roomHash: hash(input.roomToken), loginLifetime,
-      deck: sealDeck(input.deck, room, secret),
-      polls: Object.fromEntries(pollSlugs.map((slug) => [slug, {
+      deck: input.deck === undefined ? undefined : sealDeck(input.deck, room, secret),
+      follow: input.follow || {},
+      polls: Object.fromEntries(Object.keys(input.polls).map((slug) => [slug, {
         id: input.polls[slug].id, hostHash: hash(input.polls[slug].hostToken),
       }])),
     };
@@ -310,14 +340,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ ready: true });
     }
     if (action === 'slide') {
-      if (typeof input.slide !== 'string' || !/^[a-z-]{1,50}$/.test(input.slide)) return fail(400, 'Invalid slide.');
-      data = { slug: Object.hasOwn(slidePoll, input.slide) ? slidePoll[input.slide] : '' };
+      if (typeof input.slide !== 'string' || !slugPattern.test(input.slide)) return fail(400, 'Invalid slide.');
+      data = { slug: input.slide, now: Date.now() };
     } else if (action === 'results') {
-      if (!pollSlugs.includes(input.poll)) return fail(400, 'Invalid poll.');
+      if (typeof input.poll !== 'string' || !slugPattern.test(input.poll)) return fail(400, 'Invalid poll.');
       data = { slug: input.poll };
     } else if (action === 'control') {
-      if (!pollSlugs.includes(input.poll) || !['open', 'reveal'].includes(input.operation)) return fail(400, 'Invalid poll control.');
-      data = { slug: input.poll, operation: input.operation };
+      if (typeof input.poll !== 'string' || !slugPattern.test(input.poll) || !['open', 'reveal', 'display'].includes(input.operation) ||
+          (input.operation === 'display' && !['bars', 'cloud'].includes(input.display))) return fail(400, 'Invalid poll control.');
+      data = { slug: input.poll, operation: input.operation, display: input.display };
     } else {
       return fail(400, 'Unknown instructor action.');
     }
