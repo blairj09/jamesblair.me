@@ -10,3 +10,7 @@ CLAUDE.md
 .env
 .env.*
 !.env.example
+
+# STAT 121 review decks stay private until after class (see stat-121/reviews/README.md)
+stat-121/reviews/drafts/
+.stat-121-review/

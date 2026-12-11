@@ -43,11 +43,11 @@ to existing polls. The public student/projector links never contain these tokens
 The projector view requests only publicly revealed results, even when opened in
 the instructor's browser.
 
-Votes are anonymous and limited to one per browser using a random browser ID.
+Votes are limited to one per browser using a random browser ID.
 Retrying a vote cannot count it twice. Students cannot change their submitted
 answer; opening another browser or clearing storage can bypass this limit, so
-use this for classroom discussion rather than graded assessment. No names,
-email addresses, or student accounts are collected. Redis stores a hash of the
+use this for classroom discussion rather than graded assessment. Rooms collect only the display name a student chooses for the leaderboard. No
+email addresses or student accounts are collected. Redis stores a hash of the
 browser ID and removes all poll data at expiration.
 
 The Redis Lua script makes vote deduplication, counts, status changes, and reads
@@ -58,6 +58,20 @@ the page displays the chart only after results are revealed.
 Polling consumes API requests and Redis commands. For a 100-student class running
 a poll for five minutes, two-second polling is about 15,000 reads, plus votes and
 instructor/projector reads. Check your Vercel and Upstash quotas for your class size.
+
+## Leaderboard
+
+Review rooms have a leaderboard. Students pick a display name when they join a
+room (2 to 20 characters, unique in the room, checked against a word list).
+A poll with a correct answer is scored. A correct vote earns 1000 points
+falling to 500 over the poll's time limit (60 seconds by default), counted from
+when the question first went live in the room. Points are added to the
+leaderboard only when results are revealed, so scores never give away the
+answer early. The projector view shows the top 10 after each reveal, and
+`/stat-121/polls/room/?room=…&view=leaderboard` shows the leaderboard alone.
+Each room is one session with its own scores. The admin page can rename or
+remove players and reset a room's scores. See `stat-121/reviews/README.md` for
+running a full review deck.
 
 ## Development and verification
 

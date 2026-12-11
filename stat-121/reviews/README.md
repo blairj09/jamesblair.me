@@ -1,0 +1,67 @@
+# STAT 121 exam reviews
+
+Each semester has three live reviews: Midterm 1, Midterm 2, and the Final. Every
+review is a slide deck with polls, run as its own room with its own leaderboard.
+
+## Where things live
+
+| What | Where |
+| --- | --- |
+| Deck you're still writing | `stat-121/reviews/drafts/<semester>-<review>.html` (git-ignored, never pushed) |
+| Live review, during class | private hosted presenter at `/api/poll-presenter/?room=…` (decks, polls, and scores expire after 7 days) |
+| Archived deck, after class | `stat-121/<semester>/<review>/index.html`, e.g. `stat-121/fall-2026/final-review/` |
+| Class results for the archive | `stat-121/<semester>/<review>/results.json` |
+
+The repository is public, so a deck with answers must stay in `drafts/` until
+the review is over. The poll database is only for live state. Anything worth
+keeping goes into the repo after class.
+
+## Write the deck
+
+Start from the most recent archived deck, such as
+`stat-121/fall-2026/final-review/index.html`, and keep its structure:
+
+- Each slide is an `<article class="slide" id="short-slug">`.
+- A slide with a poll has `<form class="poll" data-poll>`, a `<legend>` with the
+  question, and one `<button class="choice">` per answer (2 to 6). Mark the right
+  answer with `data-correct`.
+- Optional on the form: `data-poll-question="…"` for a shorter question on
+  students' phones, and `data-poll-limit="45"` to change how many seconds it
+  takes points to fall from 1000 to 500 (default 60).
+- To keep a question live on the next slide, such as an answer walkthrough, add
+  `data-poll-follow="short-slug"` to that slide's `<article>`.
+
+Check it:
+
+```bash
+node scripts/stat-121-review.mjs check stat-121/reviews/drafts/winter-2027-midterm-1.html
+```
+
+## Run it in class
+
+```bash
+export POLL_ADMIN_KEY='…'   # from your password manager
+node scripts/stat-121-review.mjs start stat-121/reviews/drafts/winter-2027-midterm-1.html --title "Midterm 1 review"
+```
+
+This creates the scored polls and a room, then prints the student link, the
+leaderboard link, and a one-time instructor link. Open the instructor link on the
+presenting computer. Moving between slides opens each question, and
+**Close and reveal** shows the answer and adds that question's points to the
+leaderboard. Need another instructor link? Run
+`node scripts/stat-121-review.mjs link <room id>`.
+
+Scoring: a correct answer earns 1000 points if it comes in the moment the
+question appears, falling evenly to 500 at the time limit, then staying at 500.
+Wrong answers earn 0. Ties go to whoever answered their correct questions faster
+in total. Manage names and scores from `/stat-121/polls/admin/`: rename or remove
+a player, or reset the room's scores after a practice question.
+
+## Archive it after class
+
+1. Sign in at `/stat-121/polls/admin/`, then in that tab's console run
+   `copy(JSON.stringify(await (await fetch('/api/poll-admin/?action=list')).json()))`
+   to copy the class results. Do this within 7 days.
+2. Move the deck to `stat-121/<semester>/<review>/index.html` and save the
+   results as `results.json` beside it (see the Fall 2026 final for the format).
+3. Add a row for it to `stat-121/<semester>/index.html` and to the sitemap.
