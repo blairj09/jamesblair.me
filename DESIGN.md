@@ -14,6 +14,6 @@ The approved Bold mockup is the reference for this refresh. This is a personal p
 
 Shared color tokens live in `css/tokens.css`. The five site CSS modules concatenate into `style.css` with `npm run build`. Classroom integration lives in `css/classroom.css` and loads after each app stylesheet.
 
-Projects combines standalone websites and small tools in one directory at `/projects/`, with simple Website and Tool labels. The homepage features selected projects and links to the full collection. `/tools/` redirects to the directory; existing `/tools/<app>/` URLs remain unchanged.
+Projects combines standalone websites and small tools in one directory at `/projects/`, with simple Website and Tool labels. The homepage features selected projects and links to the full collection. `/tools/` redirects to the directory; the externally hosted `/tools/<app>/` URLs remain unchanged. In-repo tools such as the Hex Sticker Holder (`/projects/hex-sticker-holder/`) use the site header, footer, and palette, with a charcoal stage for 3D previews.
 
 The homepage project carousel shows one of seven projects at a time, with native horizontal scroll snapping, previous/next controls, a position announcement, and arrow/Home/End keyboard support. It never autoplays. Only the active slide is interactive after enhancement, and reduced-motion preferences disable smooth scrolling. Without JavaScript, the native scrolling gallery remains usable.

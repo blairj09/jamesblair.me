@@ -59,4 +59,4 @@ sharp edges, and real photography. See `DESIGN.md` for the shared design decisio
 
 Design explorations in `mockups/` are local references and excluded from Vercel deployments.
 
-The combined project directory lives at `/projects/`. The old `/tools/` directory redirects there; `/tools/health-tracker/`, `/tools/tool-tracer/`, and `/tools/sticker-holder/` retain their existing Vercel rewrites.
+The combined project directory lives at `/projects/`. The old `/tools/` directory redirects there; `/tools/health-tracker/` and `/tools/tool-tracer/` retain their existing Vercel rewrites. The Hex Sticker Holder lives in this repo at `/projects/hex-sticker-holder/` (plain ES modules, with three.js and manifold-3d loaded from jsDelivr through an import map), and `/tools/sticker-holder/` redirects there.

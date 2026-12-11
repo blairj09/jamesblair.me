@@ -5,6 +5,7 @@
   "scripts": {
     "test:polls": "node --test tests/polls/api.test.mjs tests/polls/leaderboard.test.mjs tests/polls/presenter.test.mjs tests/polls/review-deck.test.mjs tests/polls/text.test.mjs",
     "test:nanas-garden": "node --test tests/nanas-garden/api.test.mjs",
+    "test:hex-sticker-holder": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/hex-sticker-holder/model-smoke.mjs",
     "build:css": "cat css/base.css css/components.css css/layout.css css/chat.css css/responsive.css > style.css",
     "watch:css": "npm run build:css && echo 'CSS built successfully'",
     "serve": "python3 -m http.server 8000",
@@ -15,6 +16,8 @@
   "author": "James Blair",
   "license": "MIT",
   "devDependencies": {
+    "manifold-3d": "3.5.3",
+    "three": "0.183.2",
     "vercel": "^32.0.0"
   }
 }

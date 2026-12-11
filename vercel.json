@@ -32,6 +32,16 @@
       "source": "/tools/",
       "destination": "/projects/",
       "permanent": true
+    },
+    {
+      "source": "/tools/sticker-holder",
+      "destination": "/projects/hex-sticker-holder/",
+      "permanent": true
+    },
+    {
+      "source": "/tools/sticker-holder/:path*",
+      "destination": "/projects/hex-sticker-holder/",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -58,18 +68,6 @@
     {
       "source": "/tools/health-tracker/:path*",
       "destination": "https://healthtracker-tan.vercel.app/:path*"
-    },
-    {
-      "source": "/tools/sticker-holder/",
-      "destination": "https://hex-sticker-holder.vercel.app/tools/sticker-holder/"
-    },
-    {
-      "source": "/tools/sticker-holder",
-      "destination": "https://hex-sticker-holder.vercel.app/tools/sticker-holder"
-    },
-    {
-      "source": "/tools/sticker-holder/:path*",
-      "destination": "https://hex-sticker-holder.vercel.app/tools/sticker-holder/:path*"
     }
   ],
   "headers": [
