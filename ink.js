@@ -184,15 +184,14 @@
     const w = Math.max(2.2, Math.min(3.4, W / 400)), d = SR.map((s) => pen(s, w)).join(''), id = 'ink-' + (++uid);
     const m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: -40, y: -40, width: W + 80, height: H + 80 });
     // One unbroken mask path, pen lifts included, so the reveal and the lengths agree in every browser.
-    maskPath = el('path', { d: cl(S), pathLength: 1, class: 'ink-reveal', 'stroke-width': w * 2.6 });
-    // A faint wider copy under the stroke: ink bleeding into the paper.
-    const halo = SR.map((s) => pen(s, w * 1.4)).join('');
+    // Dashes in real pixels, not pathLength: Safari ignores pathLength on a dash pattern.
+    maskPath = el('path', { d: cl(S), class: 'ink-reveal', 'stroke-width': w * 2.6, 'stroke-dasharray': `${(T + 1).toFixed(1)} ${(T * 2 + 10).toFixed(1)}`, 'stroke-dashoffset': T.toFixed(1) });
     m.append(maskPath);
     // Ink colour on the page, charcoal inside the citron hero.
     const ca = el('clipPath', { id: id + 'a' }); ca.append(el('path', { d: `M-50 -50H${W + 50}V${H + 50}H-50Z M${hb.x} ${hb.y}v${hb.h}h${hb.w}v${-hb.h}Z`, 'clip-rule': 'evenodd' }));
     const cb = el('clipPath', { id: id + 'b' }); cb.append(el('rect', { x: hb.x, y: hb.y, width: hb.w, height: hb.h }));
     pools = [el('g', { class: 'ink-on-page', 'clip-path': `url(#${id}a)` }), el('g', { class: 'ink-on-citron', 'clip-path': `url(#${id}b)` })];
-    for (const [k, g] of pools.entries()) g.append(el('path', { d: halo, class: 'ink-halo', mask: `url(#${id})` }), el('path', { d, mask: `url(#${id})` }));
+    for (const [k, g] of pools.entries()) g.append(el('path', { d, mask: `url(#${id})` }));
     svg.append(m, ca, cb, ...pools);
     tipS = Sx; inkW = w; pool = null;
     page.append(svg);
@@ -208,7 +207,7 @@
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pm[mid] <= y) lo = mid; else hi = mid - 1; }
     return Math.max(floor, Ls[lo] || 0);
   }
-  function draw() { if (maskPath && last !== shown) { maskPath.style.strokeDashoffset = 1 - shown / T; last = shown; } }
+  function draw() { if (maskPath && last !== shown) { maskPath.setAttribute('stroke-dashoffset', (T - shown).toFixed(1)); last = shown; } }
   // While the pen rests, ink pools under the nib. The pool stays when the pen moves on.
   function rest(now) {
     if (shown <= 0 || shown >= T || RM.matches) { pool = null; waitSince = 0; return; }
