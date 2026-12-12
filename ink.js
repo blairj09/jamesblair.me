@@ -225,10 +225,14 @@
     const r = inkW * Math.min(1.9, 0.7 + age / 2500);
     for (const e of [pool.e, pool.c]) e.setAttribute('transform', `translate(${pool.x.toFixed(1)} ${pool.y.toFixed(1)}) scale(${r.toFixed(2)})`);
   }
+  // Add #ink-debug to the URL to see what the pen thinks is going on.
+  const dbg = location.hash === '#ink-debug' ? Object.assign(document.createElement('pre'), { style: 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:8px;font:12px/1.4 monospace;white-space:pre-wrap;background:var(--paper);color:var(--ink);border:1px solid var(--ink)' }) : null;
+  if (dbg) document.body.append(dbg);
   function tick(now) {
     const t = target();
     if (t > shown) { shown = Math.min(t, shown + (shown < heroEnd ? 16 : Math.max(13, (t - shown) * 0.05))); pool = null; waitSince = 0; } else rest(now);
     draw();
+    if (dbg) dbg.textContent = `reduced motion: ${RM.matches}  drawn: ${Math.round(shown)} / ${Math.round(T)}  target: ${Math.round(t)}  viewport: ${innerWidth}x${innerHeight}  builds: ${uid}`;
     requestAnimationFrame(tick);
   }
 
