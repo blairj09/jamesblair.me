@@ -1,7 +1,8 @@
 // One ink line for the homepage.
 //
-// A single fountain pen stroke starts under the wordmark, writes a heartbeat that
-// starts as rigid blocks, draws the line portrait, then follows the reader down
+// A fountain pen starts under the wordmark, writes "Less friction" in script and
+// turns it into rigid blocks, writes "More human" and turns that into a heartbeat,
+// draws the line portrait, then follows the reader down
 // the page and turns into a doodle at each [data-ink] slot. The stroke only ever
 // moves forward. With reduced motion the whole line is drawn at once. Without
 // JavaScript the hero shows the static portrait.
@@ -85,6 +86,39 @@
     end: [5, [[1, 0.08], [0.72, 0.5], [0.35, 0.62], [0.08, 0.5], [0.1, 0.22], [0.22, 0.42], [0.12, 0.85], [0.14, 0.88]]],
   };
 
+  // Script lettering: single-stroke glyphs from EMS Allure by Sheldon B. Michaels,
+  // a derivative of Allura by Rob Leuschke (TypeSETit). SIL Open Font License 1.1.
+  // Font units: 1000 per em, baseline at 0, y up. [advance, path].
+  const GLYPHS = {" ":[378,""],"L":[617,"M230 126L239 126L425 202L589 337L687 510L702 624M709 624L671 702L605 721L498 680L410 567L346 369L249 88L214 -6L176 -69L145 -107L126 -120M123 82L6 50L19 82L135 41L302 -76L435 -151L583 -211L750 -202L819 -151L838 -120L841 -57"],"M":[1351,"M224 536L302 570L343 605L378 646L406 693L428 699L365 529L287 315L205 148L129 19L63 -41L0 -60L-38 -16L-19 47L94 186L249 356L447 542L570 614L649 633L721 605L756 513L740 315L721 189L687 76L712 82L784 198L961 463L1036 570L1106 621L1156 614L1175 589L1188 539L1150 428L1112 350L1068 255L1046 180L1046 101L1084 22L1181 38L1285 129L1320 183"],"a":[526,"M495 183L457 132L406 79L331 32L271 19L243 63L255 142L296 274L277 243L176 145L69 57L-19 19L-63 66L-57 154L35 261L148 331L230 356L312 356L324 343"],"c":[346,"M243 306L239 350L198 365L101 328L-16 208L-47 170L-72 110L-66 66L-47 25L57 16L186 57L268 123L315 183"],"e":[346,"M66 170L148 211L217 249L252 306L239 350L180 356L63 287L16 252L-35 192L-66 139L-72 88L-50 44L32 9L170 44L214 82L277 135L315 183"],"f":[334,"M-110 -365L-60 -321L9 -94L104 154L198 369L277 517L328 617L419 696L466 718L523 696L507 598L406 444L290 321L220 261L173 220L117 192L25 183L28 208L208 205L306 217"],"h":[561,"M-32 183L113 315L343 482L447 605L469 702L394 718L324 662L255 586L180 457L101 309L13 32L110 148L192 252L287 315L328 334L350 312L340 261L290 183L261 76L284 19L350 19L413 63L482 129L529 183"],"i":[249,"M-32 183L38 236L60 328L-38 85L-19 22L54 6L132 69L183 129L217 183M123 476L94 438"],"m":[687,"M-32 183L47 255L76 321L-35 28L38 104L167 252L233 309L280 337L302 340L309 312L296 274L208 107L318 195L403 261L491 293L447 230L400 94L413 38L472 19L561 69L655 183"],"n":[580,"M148 328L41 25L183 186L271 280L334 318L381 337L394 312L331 195L290 101L293 47L328 16L387 25L450 69L513 132L548 183"],"o":[391,"M195 337L142 365L66 315L-6 233L-41 161L-57 76L13 9L101 41L183 110L230 208L239 246L239 284L220 284M167 158L183 101L214 72L255 76L296 110L359 183"],"r":[369,"M-32 183L35 287L154 463L47 391L47 365L60 356L258 353L145 214L82 101L98 22L186 28L296 132L337 183"],"s":[302,"M-32 183L9 217L35 261L66 328L117 394L249 447L293 454L343 444L350 413L343 381L328 365M54 274L72 233L161 183L198 135L195 88L151 35L79 -6L32 -28L-25 -32L-35 -19L-35 16L-16 35"],"t":[290,"M-32 183L19 224L54 261L110 337L183 457L217 510L183 517L9 151L-6 66L19 22L98 28L192 110L258 183M54 346L258 356"],"u":[495,"M47 309L-19 217L-54 123L-57 57L-9 28L79 54L145 139L227 239L293 353L324 343L214 164L205 98L202 54L255 22L321 41L413 120L463 183"]};
+  function write(text, x0, base, em) {
+    const k = em / 1000, strokes = [];
+    let pen = 0;
+    for (const ch of text) {
+      const [adv, d] = GLYPHS[ch] || [300, ''];
+      for (const part of d.split('M').filter(Boolean)) {
+        strokes.push(part.split('L').map((p) => { const [x, y] = p.trim().split(/\s+/).map(Number); return [x0 + (pen + x) * k, base - y * k]; }));
+      }
+      pen += adv;
+    }
+    return { strokes, width: pen * k };
+  }
+  const blocks = (x0, x1, mid, A) => {
+    const n = Math.max(3, Math.round(Math.abs(x1 - x0) / (A * 3.2))), g = Math.sign(x1 - x0), o = [[x0, mid]];
+    let up = true;
+    for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, y = mid + (up ? -A : A); o.push([a + g, y], [a + 2 * g, y], [b - 2 * g, y], [b - g, y]); up = !up; }
+    o.push([x1, mid]);
+    return o;
+  };
+  const beat = (x0, x1, mid, A, beats) => {
+    const G = (t, c, s) => Math.exp(-((t - c) ** 2) / (2 * s * s)), o = [], W = x1 - x0;
+    for (let x = 0; x <= W; x += 3) {
+      let y = 0;
+      for (const c of beats) { const d = (x / W - c) * W / (A * 2.4); y += 0.12 * G(d, -0.9, 0.18) - 0.22 * G(d, -0.22, 0.07) + 1 * G(d, 0, 0.08) - 0.38 * G(d, 0.25, 0.07) + 0.22 * G(d, 1, 0.22); }
+      o.push([x0 + x, mid - y * A]);
+    }
+    return o;
+  };
+
   const box = (node) => { const r = node.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
   function fit(r, [asp, pts]) {
     let w = r.w, h = r.h;
@@ -92,19 +126,6 @@
     const ox = r.x + (r.w - w) / 2, oy = r.y + (r.h - h) / 2;
     return pts.map(([x, y]) => [ox + x * w, oy + y * h]);
   }
-  function pulse(r) {
-    const W = r.w, H = r.h, m = r.y + H / 2, A = H * 0.42, o = [[r.x, m]], G = (t, c, s) => Math.exp(-((t - c) ** 2) / (2 * s * s)), sx = W * 0.38;
-    let up = true;
-    for (let i = 0; i < 5; i++) { const x0 = sx * i / 5, x1 = sx * (i + 1) / 5, y = m + (up ? -1 : 1) * A * 0.5; o.push([r.x + x0 + 1, y], [r.x + x0 + 2, y], [r.x + x1 - 2, y], [r.x + x1 - 1, y]); up = !up; }
-    o.push([r.x + sx, m]);
-    for (let x = sx + 6; x <= W; x += 4) {
-      const t = x / W; let y = 0;
-      for (const c of [0.58, 0.86]) { const d = (t - c) * W / H; y += 0.12 * G(d, -0.9, 0.18) - 0.22 * G(d, -0.22, 0.07) + 1 * G(d, 0, 0.08) - 0.38 * G(d, 0.25, 0.07) + 0.22 * G(d, 1, 0.22); }
-      o.push([r.x + x, m - y * A]);
-    }
-    return o;
-  }
-
   let uid = 0, svg, maskPath, T = 1, Ls = [], pm = [], shown = 0, floor = 0, heroEnd = 0, run = 0, last = -1;
   const visible = (n) => n && n.offsetParent !== null && n.getBoundingClientRect().width > 0;
   function build() {
@@ -116,35 +137,60 @@
     const lane = Math.min(W - 8, (main.right + scrollX + W) / 2);
     const wm = box(document.querySelector('.wordmark'));
     const hero = document.querySelector('.hero'), hb = box(hero);
-    const P = [[wm.x + 2, wm.y + wm.h + 4], [wm.x + wm.w * 0.5, wm.y + wm.h + 7], [wm.x + wm.w + 14, wm.y + wm.h + 1], [wm.x + wm.w + 4, wm.y + wm.h + 16]];
-    let heroIdx = P.length - 1;
-    const pulseSlot = document.querySelector('[data-ink="pulse"]');
-    if (visible(pulseSlot)) { const pr = box(pulseSlot); P.push([hb.x + 16, hb.y + 12], [hb.x + 18, pr.y - 12], ...pulse(pr)); heroIdx = P.length - 1; }
+    // The line is a list of runs. A new run is a pen lift (inside letters, between lines).
+    const runs = [];
+    let P = [[wm.x + 2, wm.y + wm.h + 4], [wm.x + wm.w * 0.5, wm.y + wm.h + 7], [wm.x + wm.w + 14, wm.y + wm.h + 1], [wm.x + wm.w + 4, wm.y + wm.h + 16]];
+    runs.push(P);
+    const lift = (pts) => { P = [...pts]; runs.push(P); };
+    const join = (pts) => { P.push(...pts); };
+    const sl = document.querySelector('[data-ink="script"]');
+    if (visible(sl)) {
+      // Less friction, then blocks. More human, then a heartbeat.
+      const r = box(sl), narrow = r.w < 560;
+      const em = narrow ? Math.min(r.w / 6, r.h / 3.52) : Math.min(r.w * 0.122, r.h / 2.37), x0 = r.x + em * 0.06;
+      const b1 = r.y + em * 0.92, b2 = narrow ? b1 + em * 1.7 : b1 + em * 1.15;
+      const text = (str, base) => {
+        const t = write(str, x0, base, em);
+        t.strokes.forEach((s) => { const e = P[P.length - 1]; if (Math.hypot(s[0][0] - e[0], s[0][1] - e[1]) < em * 0.3) join(s); else lift(s); });
+        return t.width;
+      };
+      const A = em * 0.2;
+      const w1 = text('Less friction', b1);
+      if (narrow) { const mid = b1 + em * 0.55; join([[x0 + w1 + em * 0.1, mid - em * 0.1], ...blocks(r.x + r.w, x0, mid, A * 0.8).slice(0)]); }
+      else { const mid = b1 - em * 0.25; join([[x0 + w1 + em * 0.12, mid], ...blocks(x0 + w1 + em * 0.25, r.x + r.w, mid, A)]); }
+      const w2 = text('More human', b2);
+      if (narrow) { const mid = b2 + em * 0.55; join([[x0 + w2 + em * 0.1, mid - em * 0.1], ...beat(x0, r.x + r.w, mid, A * 1.4, [0.35, 0.75]).reverse()]); }
+      else { const mid = b2 - em * 0.25; join([[x0 + w2 + em * 0.12, mid], ...beat(x0 + w2 + em * 0.25, r.x + r.w, mid, A * 1.5, [0.45, 0.85])]); }
+    }
     const fig = document.querySelector('[data-ink="portrait"]');
     if (visible(fig)) {
       const fr = box(fig), sc = Math.min(fr.w, fr.h) / 800, ox = fr.x + (fr.w - 800 * sc) / 2, oy = fr.y + (fr.h - 800 * sc) / 2 - 30 * sc;
-      if (fr.y > P[P.length - 1][1] + 40) { const e = P[P.length - 1]; P.push([lane, e[1] + 20], [lane, fr.y - 14]); } else P.push([ox + 150 * sc, oy + 330 * sc]);
-      P.push([ox + 170 * sc, oy + 230 * sc], ...[...LINE].reverse().map(([x, y]) => [ox + x * sc, oy + y * sc]));
-      heroIdx = P.length - 1;
+      const e = P[P.length - 1];
+      if (fr.y > e[1] + 40) { const gx = e[0] < hb.x + hb.w / 2 ? hb.x + 10 : lane; join([[e[0] + (gx > e[0] ? 10 : -10), e[1] + 20], [gx, e[1] + 30], [gx, fr.y - 14]]); } else join([[ox + 150 * sc, oy + 330 * sc]]);
+      join([[ox + 170 * sc, oy + 230 * sc], ...[...LINE].reverse().map(([x, y]) => [ox + x * sc, oy + y * sc])]);
       fig.classList.add('ink-drawn');
     }
+    const heroRuns = runs.length, heroPts = P.length;
     // Each doodle: leave the last one, travel down the margin, come in above the next.
     for (const slot of document.querySelectorAll('[data-ink]')) {
       const k = slot.dataset.ink;
       if (!DOODLES[k] || !visible(slot)) continue;
       const pts = fit(box(slot), DOODLES[k]), prev = P[P.length - 1], q = pts[0];
-      if (q[1] - prev[1] > 60) P.push([prev[0], prev[1] + 16], [lane, prev[1] + 30], [lane, q[1] - 30], [q[0], q[1] - 14]);
-      P.push(...pts);
+      if (q[1] - prev[1] > 60) join([[prev[0], prev[1] + 16], [lane, prev[1] + 30], [lane, q[1] - 30], [q[0], q[1] - 14]]);
+      join(pts);
     }
-    const end = P[P.length - 1]; P.push([end[0] + 6, end[1] + 2]);
-    const S = spline(P), heroS = spline(P.slice(0, heroIdx + 1)).length - 1;
+    const end = P[P.length - 1]; join([[end[0] + 6, end[1] + 2]]);
+    // Sample every run, measure along the ink only (lifts cost nothing).
+    const SR = runs.map(spline);
+    const heroS = SR.slice(0, heroRuns - 1).reduce((n, s) => n + s.length, 0) + spline(runs[heroRuns - 1].slice(0, heroPts)).length - 1;
+    const S = SR.flat(), starts = new Set(); let n0 = 0; for (const s of SR) { starts.add(n0); n0 += s.length; }
     Ls = [0];
-    for (let i = 1; i < S.length; i++) Ls.push(Ls[i - 1] + Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]));
+    for (let i = 1; i < S.length; i++) Ls.push(Ls[i - 1] + (starts.has(i) ? 0 : Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1])));
     T = Ls[Ls.length - 1]; heroEnd = Ls[Math.min(heroS, S.length - 1)];
     pm = []; let mx = -Infinity; for (const p of S) { mx = Math.max(mx, p[1]); pm.push(mx); }
-    const w = Math.max(2.2, Math.min(3.2, W / 420)), d = pen(S, w), id = 'ink-' + (++uid);
+    const w = Math.max(2.2, Math.min(3.4, W / 400)), d = SR.map((s) => pen(s, w)).join(''), id = 'ink-' + (++uid);
     const m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: -40, y: -40, width: W + 80, height: H + 80 });
-    maskPath = el('path', { d: cl(S), pathLength: 1, class: 'ink-reveal', 'stroke-width': w * 1.7 });
+    maskPath = el('path', { d: SR.map(cl).join(''), pathLength: 1, class: 'ink-reveal', 'stroke-width': w * 1.7 });
     m.append(maskPath);
     // Ink colour on the page, charcoal inside the citron hero.
     const ca = el('clipPath', { id: id + 'a' }); ca.append(el('path', { d: `M-50 -50H${W + 50}V${H + 50}H-50Z M${hb.x} ${hb.y}v${hb.h}h${hb.w}v${-hb.h}Z`, 'clip-rule': 'evenodd' }));
@@ -164,7 +210,7 @@
   function draw() { if (maskPath && last !== shown) { maskPath.style.strokeDashoffset = 1 - shown / T; last = shown; } }
   function tick() {
     const t = target();
-    if (t > shown) shown = Math.min(t, shown + Math.max(9, (t - shown) * 0.05));
+    if (t > shown) shown = Math.min(t, shown + (shown < heroEnd ? 13 : Math.max(9, (t - shown) * 0.05)));
     draw();
     requestAnimationFrame(tick);
   }
