@@ -22,7 +22,7 @@
     const o = [P[0]];
     for (let i = 0; i < P.length - 1; i++) {
       const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
-      const seg = Math.max(1, Math.min(24, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 3)));
+      const seg = Math.max(1, Math.min(240, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 3)));
       for (let j = 1; j <= seg; j++) {
         const t = j / seg, t2 = t * t, t3 = t2 * t;
         o.push([0, 1].map((k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
@@ -35,8 +35,8 @@
   // An ink pool: an uneven blob of radius 1, scaled where the pen rests.
   const BLOB = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * 2 * Math.PI, r = 1 + 0.1 * Math.sin(3 * a + 1) + 0.07 * Math.sin(5 * a + 2) + 0.05 * Math.sin(8 * a); return [Math.cos(a) * r, Math.sin(a) * r * 0.9]; });
   const blobD = 'M' + BLOB.map((p) => p[0].toFixed(3) + ' ' + p[1].toFixed(3)).join('L') + 'Z';
-  // Fountain pen outline: width follows the stroke angle against a fixed nib, ends taper.
-  function pen(pts, w, nib = -0.75) {
+  // Fountain pen edges: width follows the stroke angle against a fixed nib, ends taper.
+  function edges(pts, w, nib = -0.75) {
     const n = pts.length, L = [0];
     for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const T = L[n - 1] || 1, lf = [], rt = [];
@@ -48,10 +48,11 @@
       const fa = hw * (1 + feather(L[i], 1)), fb = hw * (1 + feather(L[i], 2));
       lf.push([pts[i][0] + nx * fa, pts[i][1] + ny * fa]); rt.push([pts[i][0] - nx * fb, pts[i][1] - ny * fb]);
     }
-    const f = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-    return 'M' + lf.map(f).join('L') + 'L' + rt.reverse().map(f).join('L') + 'Z';
+    return { lf, rt };
   }
-  const cl = (pts) => 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+  // The filled outline of samples i0..i1 of one stroke.
+  const f1 = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+  const outline = (E, i0, i1) => 'M' + E.lf.slice(i0, i1 + 1).map(f1).join('L') + 'L' + E.rt.slice(i0, i1 + 1).reverse().map(f1).join('L') + 'Z';
 
   // The line portrait, one unbroken line (800 x 1040 drawing space, traced from the headshot).
   const LINE = [
@@ -118,7 +119,7 @@
     const ox = r.x + (r.w - w) / 2, oy = r.y + (r.h - h) / 2;
     return pts.map(([x, y]) => [ox + x * w, oy + y * h]);
   }
-  let uid = 0, spans = [], tipS = [], inkW = 3, pools = [], pool = null, waitSince = 0, svg, maskPath, T = 1, Ls = [], pm = [], shown = 0, floor = 0, heroEnd = 0, run = 0, last = -1;
+  let uid = 0, chunks = [], tips = [], added = 0, spans = [], tipS = [], inkW = 3, pools = [], pool = null, waitSince = 0, svg, T = 1, Ls = [], pm = [], shown = 0, floor = 0, heroEnd = 0, run = 0, last = -1;
   const visible = (n) => n && n.offsetParent !== null && n.getBoundingClientRect().width > 0;
   function build() {
     svg?.remove();
@@ -181,19 +182,22 @@
     for (let i = 1; i < S.length; i++) Ls.push(Ls[i - 1] + (Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1])));
     T = Ls[Ls.length - 1]; heroEnd = Ls[Math.min(heroS, S.length - 1)];
     pm = []; let mx = -Infinity; for (const p of S) { mx = Math.max(mx, p[1]); pm.push(mx); }
-    const w = Math.max(2.2, Math.min(3.4, W / 400)), d = SR.map((s) => pen(s, w)).join(''), id = 'ink-' + (++uid);
-    const m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: -40, y: -40, width: W + 80, height: H + 80 });
-    // One unbroken mask path, pen lifts included, so the reveal and the lengths agree in every browser.
-    // Dashes in real pixels, not pathLength: Safari ignores pathLength on a dash pattern.
-    maskPath = el('path', { d: cl(S), class: 'ink-reveal', 'stroke-width': w * 2.6, 'stroke-dasharray': `${(T + 1).toFixed(1)} ${(T * 2 + 10).toFixed(1)}`, 'stroke-dashoffset': T.toFixed(1) });
-    m.append(maskPath);
+    // The ink is cut into short pieces that are added as the pen passes them, plus one piece
+    // at the nib that is redrawn each frame. No masks or dashes, so every browser agrees.
+    const w = Math.max(2.2, Math.min(3.4, W / 400)), id = 'ink-' + (++uid);
+    chunks = []; let g0 = 0;
+    SR.forEach((s, k) => {
+      const E = edges(s, w);
+      for (let i = 0; i < s.length - 1; i += 20) { const j = Math.min(s.length - 1, i + 20); chunks.push({ E, i, j, a: g0 + i, b: g0 + j }); }
+      g0 += s.length;
+    });
     // Ink colour on the page, charcoal inside the citron hero.
     const ca = el('clipPath', { id: id + 'a' }); ca.append(el('path', { d: `M-50 -50H${W + 50}V${H + 50}H-50Z M${hb.x} ${hb.y}v${hb.h}h${hb.w}v${-hb.h}Z`, 'clip-rule': 'evenodd' }));
     const cb = el('clipPath', { id: id + 'b' }); cb.append(el('rect', { x: hb.x, y: hb.y, width: hb.w, height: hb.h }));
     pools = [el('g', { class: 'ink-on-page', 'clip-path': `url(#${id}a)` }), el('g', { class: 'ink-on-citron', 'clip-path': `url(#${id}b)` })];
-    for (const [k, g] of pools.entries()) g.append(el('path', { d, mask: `url(#${id})` }));
-    svg.append(m, ca, cb, ...pools);
-    tipS = Sx; inkW = w; pool = null;
+    tips = pools.map((g) => { const t = el('path'); g.append(t); return t; });
+    svg.append(ca, cb, ...pools);
+    tipS = Sx; inkW = w; pool = null; added = 0;
     page.append(svg);
     last = -1; draw();
   }
@@ -207,7 +211,15 @@
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pm[mid] <= y) lo = mid; else hi = mid - 1; }
     return Math.max(floor, Ls[lo] || 0);
   }
-  function draw() { if (maskPath && last !== shown) { maskPath.setAttribute('stroke-dashoffset', (T - shown).toFixed(1)); last = shown; } }
+  const at = (L) => { let lo = 0, hi = Ls.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (Ls[mid] <= L) lo = mid; else hi = mid - 1; } return lo; };
+  function draw() {
+    if (!chunks.length || last === shown) return;
+    last = shown;
+    const n = at(shown);
+    while (added < chunks.length && chunks[added].b <= n) { const c = chunks[added++], d = outline(c.E, c.i, c.j); pools.forEach((g) => g.insertBefore(el('path', { d }), g.firstChild)); }
+    const c = chunks[added], tip = c && n > c.a ? outline(c.E, c.i, c.i + n - c.a) : '';
+    tips.forEach((t) => t.setAttribute('d', tip));
+  }
   // While the pen rests, ink pools under the nib. The pool stays when the pen moves on.
   function rest(now) {
     if (shown <= 0 || shown >= T || RM.matches) { pool = null; waitSince = 0; return; }
@@ -215,9 +227,7 @@
     const age = now - waitSince - 600;
     if (age < 0) return;
     if (!pool) {
-      let lo = 0, hi = Ls.length - 1;
-      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (Ls[mid] <= shown) lo = mid; else hi = mid - 1; }
-      const [x, y] = tipS[lo];
+      const [x, y] = tipS[at(shown)];
       pool = { x, y, e: el('path', { d: blobD }) };
       pools[0].append(pool.e);
       const c = pool.e.cloneNode(); pools[1].append(c); pool.c = c;
