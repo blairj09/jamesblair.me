@@ -5,6 +5,7 @@ body { position: relative; }
 .ink-layer { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; overflow: hidden; }
 .ink-on-page { fill: var(--ink); }
 .ink-on-citron { fill: var(--on-citron); }
+.ink-halo { opacity: .1; }
 .ink-reveal { fill: none; stroke: white; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
 .ink-slot { display: block; pointer-events: none; }
 .speaking-feature figure,.about-heading img,.life-photos figure,.project-preview { position: relative; z-index: 2; }
