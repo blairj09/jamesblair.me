@@ -36,7 +36,7 @@
   .hero h1 { font-size: clamp(42px,10.8vw,58px); }.hero-bottom { align-items: end; }.hero p { font-size: 13px; }
   .speaking-feature { display: flex; flex-direction: column; }.feature-copy { padding: 32px 28px; }.section-label { font-size: 11px; }
   .feature-copy h2 { font-size: 37px; margin-top: 28px; }.feature-copy > p:not(.section-label) { font-size: 14px; }
-  .speaking-feature img { height: 420px; min-height: 0; width: 100%; object-position: 50% 66%; }.speaking-feature figcaption { font-size: 10px; }
+  .speaking-feature img { height: 420px; min-height: 0; width: 100%; object-position: 50% 25%; }.speaking-feature figcaption { font-size: 10px; }
   .work-row { grid-template-columns: minmax(0,1fr) 22px; gap: 12px; }.work-row > span { grid-column: 1/-1; font-size: 11px; }.work-row h3 { font-size: 24px; }.work-row p { font-size: 13px; }
   .about-section { grid-template-columns: 1fr; gap: 30px; }.about-heading { display: flex; justify-content: space-between; align-items: start; gap: 20px; }.about-heading h2 { font-size: 34px; }.about-heading img { width: 120px; flex-shrink: 0; margin-top: 0; }.about-copy p { font-size: 14px; }
   .life-section { grid-template-columns: 1fr; gap: 30px; padding: 40px 0; }.life-copy p { font-size: 14px; }.life-photos { gap: 10px; }.life-copy h2 br { display: none; }
