@@ -33,6 +33,7 @@
   .footer nav { gap: 16px; }
 }
 @media (max-width: 540px) {
+  .wordmark { gap: 10px; }.wordmark-mark { width: 34px; height: 39px; }.wordmark-tag { font-size: 11px; }
   .nav-right { gap: 20px; }.wordmark { font-size: 25px; }.theme-toggle { width: 40px; height: 40px; padding: 8px; }
   .hero h1 { font-size: clamp(42px,10.8vw,58px); }.hero-bottom { align-items: end; }.hero p { font-size: 13px; }
   .hero-with-photo { grid-template-columns: 1fr; gap: 28px; }.hero-with-photo h1 { font-size: clamp(42px,10.8vw,58px); }.hero-portrait img { aspect-ratio: 4 / 3; object-position: 50% 22%; }

@@ -22,7 +22,10 @@ svg { width: 22px; height: 22px; flex-shrink: 0; vertical-align: middle; }
 /* Navigation remains readable and usable without JavaScript. */
 .header { padding: 24px 0; }
 .nav-container,.nav-right { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
-.wordmark { font-size: 28px; letter-spacing: -.035em; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.wordmark { display: inline-flex; align-items: center; gap: 14px; font-size: 28px; letter-spacing: -.035em; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.wordmark-mark { width: 44px; height: 50px; flex-shrink: 0; background: currentColor; -webkit-mask: url(/brand/logo/head-bold-ink.svg) center / contain no-repeat; mask: url(/brand/logo/head-bold-ink.svg) center / contain no-repeat; }
+.wordmark-text { display: flex; flex-direction: column; gap: 5px; }
+.wordmark-tag { font-size: 13px; font-weight: 500; letter-spacing: -.01em; color: var(--muted); }
 .nav-menu { display: flex; list-style: none; align-items: center; gap: 26px; margin: 0; padding: 0; }
 .nav-menu a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 500; gap: 10px; }
 .nav-menu a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; }
@@ -201,6 +204,7 @@ svg { width: 22px; height: 22px; flex-shrink: 0; vertical-align: middle; }
   .footer nav { gap: 16px; }
 }
 @media (max-width: 540px) {
+  .wordmark { gap: 10px; }.wordmark-mark { width: 34px; height: 39px; }.wordmark-tag { font-size: 11px; }
   .nav-right { gap: 20px; }.wordmark { font-size: 25px; }.theme-toggle { width: 40px; height: 40px; padding: 8px; }
   .hero h1 { font-size: clamp(42px,10.8vw,58px); }.hero-bottom { align-items: end; }.hero p { font-size: 13px; }
   .hero-with-photo { grid-template-columns: 1fr; gap: 28px; }.hero-with-photo h1 { font-size: clamp(42px,10.8vw,58px); }.hero-portrait img { aspect-ratio: 4 / 3; object-position: 50% 22%; }
