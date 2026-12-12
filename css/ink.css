@@ -9,10 +9,7 @@ body { position: relative; }
 .ink-slot { display: block; pointer-events: none; }
 .speaking-feature figure,.about-heading img,.life-photos figure,.project-preview { position: relative; z-index: 2; }
 
-/* Hero: blanks, pulse and the line portrait */
-.ink-word { position: relative; display: inline-block; }
-.ink-strike { position: absolute; left: -.06em; top: 0; width: calc(100% + .12em); height: 100%; overflow: visible; pointer-events: none; }
-.ink-strike path { fill: var(--on-citron); }
+/* Hero: pulse and the line portrait */
 .hero-pulse { display: none; height: clamp(56px,6vw,88px); margin: 26px 0 6px; }
 .js .hero-pulse { display: block; }
 .hero-portrait { aspect-ratio: 4 / 5; align-self: center; }

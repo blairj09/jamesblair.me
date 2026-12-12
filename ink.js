@@ -1,10 +1,10 @@
 // One ink line for the homepage.
 //
-// A single fountain pen stroke starts under the wordmark, strikes out the hero's
-// blanks, writes a heartbeat, draws the line portrait, then follows the reader down
+// A single fountain pen stroke starts under the wordmark, writes a heartbeat that
+// starts as rigid blocks, draws the line portrait, then follows the reader down
 // the page and turns into a doodle at each [data-ink] slot. The stroke only ever
-// moves forward. With reduced motion the whole line is drawn at once and the
-// headline stays still. Without JavaScript the hero shows the static portrait.
+// moves forward. With reduced motion the whole line is drawn at once. Without
+// JavaScript the hero shows the static portrait.
 (() => {
   const page = document.body;
   if (!page.querySelector('[data-ink]')) return;
@@ -169,42 +169,12 @@
     requestAnimationFrame(tick);
   }
 
-  // The hero's blanks, struck out with the same pen.
-  const h1 = document.querySelector('[data-ink-blanks]');
-  async function blanks(my) {
-    const words = h1 ? h1.querySelectorAll('.ink-word') : [];
-    if (words.length < 2) return;
-    const ok = () => my === run;
-    const [w1, w2] = words;
-    h1.setAttribute('aria-label', 'Less friction. More human.');
-    w1.textContent = 'tickets.'; w2.textContent = 'craft.'; w2.style.opacity = 0;
-    const swap = async (s, t) => {
-      await s.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-.2em)' }], { duration: 160, easing: 'ease-in' }).finished;
-      s.textContent = t;
-      await s.animate([{ opacity: 0, transform: 'translateY(.25em)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished;
-    };
-    const strike = async (s) => {
-      const h = s.offsetHeight, w = s.offsetWidth, sv = el('svg', { class: 'ink-strike', viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true' });
-      s.append(sv);
-      const y0 = h * (0.56 + Math.random() * 0.05), y1 = h * (0.5 + Math.random() * 0.05), pts = spline([[-2, y0 + 3], [w * 0.3, y0], [w * 0.7, y1 + 2], [w + 4, y1 - 4]]);
-      const id = 'ink-s' + Math.random().toString(36).slice(2), m = el('mask', { id, maskUnits: 'userSpaceOnUse', x: -20, y: -20, width: w + 40, height: h + 40 });
-      const mp = el('path', { d: cl(pts), pathLength: 1, class: 'ink-reveal', 'stroke-width': h * 0.2 });
-      m.append(mp);
-      sv.append(m, el('path', { d: pen(pts, Math.max(3, h * 0.075)), mask: `url(#${id})` }));
-      await mp.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' }).finished;
-    };
-    for (const nx of ['handoffs.', 'waiting.', 'friction.']) { await sleep(240); if (!ok()) return; await strike(w1); await sleep(80); if (!ok()) return; await swap(w1, nx); }
-    w2.style.opacity = 1; w2.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
-    for (const nx of ['play.', 'human.']) { await sleep(420); if (!ok()) return; await swap(w2, nx); }
-  }
-
   async function start() {
     const my = ++run;
     build();
     shown = 0; floor = 0;
     if (RM.matches) { shown = T; draw(); return; }
-    blanks(my);
-    await sleep(900);
+    await sleep(300);
     if (my === run) floor = heroEnd;
   }
 
