@@ -1,7 +1,7 @@
 // One ink line for the homepage.
 //
-// A fountain pen starts under the wordmark, writes "Less friction" in script and
-// turns it into rigid blocks, writes "More human" and turns that into a heartbeat,
+// A fountain pen starts under the wordmark. "Less" and "More" are typed. The pen writes
+// "friction" in block letters and rigid blocks, "human" in script and a heartbeat,
 // draws the line portrait, then follows the reader down
 // the page and turns into a doodle at each [data-ink] slot. The stroke only ever
 // moves forward. With reduced motion the whole line is drawn at once. Without
@@ -90,6 +90,16 @@
   // a derivative of Allura by Rob Leuschke (TypeSETit). SIL Open Font License 1.1.
   // Font units: 1000 per em, baseline at 0, y up. [advance, path].
   const GLYPHS = {" ":[378,""],"L":[617,"M230 126L239 126L425 202L589 337L687 510L702 624M709 624L671 702L605 721L498 680L410 567L346 369L249 88L214 -6L176 -69L145 -107L126 -120M123 82L6 50L19 82L135 41L302 -76L435 -151L583 -211L750 -202L819 -151L838 -120L841 -57"],"M":[1351,"M224 536L302 570L343 605L378 646L406 693L428 699L365 529L287 315L205 148L129 19L63 -41L0 -60L-38 -16L-19 47L94 186L249 356L447 542L570 614L649 633L721 605L756 513L740 315L721 189L687 76L712 82L784 198L961 463L1036 570L1106 621L1156 614L1175 589L1188 539L1150 428L1112 350L1068 255L1046 180L1046 101L1084 22L1181 38L1285 129L1320 183"],"a":[526,"M495 183L457 132L406 79L331 32L271 19L243 63L255 142L296 274L277 243L176 145L69 57L-19 19L-63 66L-57 154L35 261L148 331L230 356L312 356L324 343"],"c":[346,"M243 306L239 350L198 365L101 328L-16 208L-47 170L-72 110L-66 66L-47 25L57 16L186 57L268 123L315 183"],"e":[346,"M66 170L148 211L217 249L252 306L239 350L180 356L63 287L16 252L-35 192L-66 139L-72 88L-50 44L32 9L170 44L214 82L277 135L315 183"],"f":[334,"M-110 -365L-60 -321L9 -94L104 154L198 369L277 517L328 617L419 696L466 718L523 696L507 598L406 444L290 321L220 261L173 220L117 192L25 183L28 208L208 205L306 217"],"h":[561,"M-32 183L113 315L343 482L447 605L469 702L394 718L324 662L255 586L180 457L101 309L13 32L110 148L192 252L287 315L328 334L350 312L340 261L290 183L261 76L284 19L350 19L413 63L482 129L529 183"],"i":[249,"M-32 183L38 236L60 328L-38 85L-19 22L54 6L132 69L183 129L217 183M123 476L94 438"],"m":[687,"M-32 183L47 255L76 321L-35 28L38 104L167 252L233 309L280 337L302 340L309 312L296 274L208 107L318 195L403 261L491 293L447 230L400 94L413 38L472 19L561 69L655 183"],"n":[580,"M148 328L41 25L183 186L271 280L334 318L381 337L394 312L331 195L290 101L293 47L328 16L387 25L450 69L513 132L548 183"],"o":[391,"M195 337L142 365L66 315L-6 233L-41 161L-57 76L13 9L101 41L183 110L230 208L239 246L239 284L220 284M167 158L183 101L214 72L255 76L296 110L359 183"],"r":[369,"M-32 183L35 287L154 463L47 391L47 365L60 356L258 353L145 214L82 101L98 22L186 28L296 132L337 183"],"s":[302,"M-32 183L9 217L35 261L66 328L117 394L249 447L293 454L343 444L350 413L343 381L328 365M54 274L72 233L161 183L198 135L195 88L151 35L79 -6L32 -28L-25 -32L-35 -19L-35 16L-16 35"],"t":[290,"M-32 183L19 224L54 261L110 337L183 457L217 510L183 517L9 151L-6 66L19 22L98 28L192 110L258 183M54 346L258 356"],"u":[495,"M47 309L-19 217L-54 123L-57 57L-9 28L79 54L145 139L227 239L293 353L324 343L214 164L205 98L202 54L255 22L321 41L413 120L463 183"]};
+  // Block letters for "friction": square single strokes, x-height = 1. [advance, strokes].
+  const BLOCK = {
+    f: [0.62, [[[0.15, 0], [0.15, 1.36], [0.62, 1.36], [0.62, 1.16]], [[0, 1], [0.5, 1]]]],
+    r: [0.55, [[[0, 0], [0, 1], [0.55, 1], [0.55, 0.72]]]],
+    i: [0, [[[0, 0], [0, 1]], [[0, 1.26], [0, 1.4]]]],
+    c: [0.62, [[[0.62, 1], [0, 1], [0, 0], [0.62, 0]]]],
+    t: [0.58, [[[0.15, 1.36], [0.15, 0], [0.58, 0]], [[0, 1], [0.55, 1]]]],
+    o: [0.62, [[[0, 0], [0, 1], [0.62, 1], [0.62, 0], [0, 0]]]],
+    n: [0.62, [[[0, 0], [0, 1], [0.62, 1], [0.62, 0]]]],
+  };
   function write(text, x0, base, em) {
     const k = em / 1000, strokes = [];
     let pen = 0;
@@ -143,24 +153,33 @@
     runs.push(P);
     const lift = (pts) => { P = [...pts]; runs.push(P); };
     const join = (pts) => { P.push(...pts); };
-    const sl = document.querySelector('[data-ink="script"]');
-    if (visible(sl)) {
-      // Less friction, then blocks. More human, then a heartbeat.
-      const r = box(sl), narrow = r.w < 560;
-      const em = narrow ? Math.min(r.w / 6, r.h / 3.52) : Math.min(r.w * 0.122, r.h / 2.37), x0 = r.x + em * 0.06;
-      const b1 = r.y + em * 0.92, b2 = narrow ? b1 + em * 1.7 : b1 + em * 1.15;
-      const text = (str, base) => {
-        const t = write(str, x0, base, em);
-        t.strokes.forEach((s) => { const e = P[P.length - 1]; if (Math.hypot(s[0][0] - e[0], s[0][1] - e[1]) < em * 0.3) join(s); else lift(s); });
-        return t.width;
+    const fw = document.querySelector('[data-ink="friction"]'), hw = document.querySelector('[data-ink="human"]');
+    if (visible(fw) && visible(hw)) {
+      // "Less" and "More" stay typed. The pen writes friction in block letters,
+      // then blocks, human in script, then a heartbeat.
+      const h1 = fw.closest('h1'), fs = parseFloat(getComputedStyle(h1).fontSize), xh = fs * 0.53;
+      const sl = document.querySelector('[data-ink="script"]'), row = visible(sl) ? box(sl) : null;
+      const right = box(h1.parentElement), rEdge = right.x + right.w;
+      const base = (w) => { let p = w.querySelector('.ink-base'); if (!p) { p = document.createElement('i'); p.className = 'ink-base'; p.style.cssText = 'display:inline-block;width:0;height:0'; w.append(p); } return box(p).y; };
+      const after = (w) => { const r = document.createRange(), t = w.nextSibling; r.setStart(t, 0); r.setEnd(t, 1); const q = r.getBoundingClientRect(); return q.right + scrollX; };
+      const tail = (w, b, make) => {
+        const x = after(w) + fs * 0.22;
+        if (row) return false;
+        if (rEdge - x > fs * 1.4) lift(make(x, rEdge, b - xh * 0.5, xh * 0.5));
+        return true;
       };
-      const A = em * 0.2;
-      const w1 = text('Less friction', b1);
-      if (narrow) { const mid = b1 + em * 0.55; join([[x0 + w1 + em * 0.1, mid - em * 0.1], ...blocks(r.x + r.w, x0, mid, A * 0.8).slice(0)]); }
-      else { const mid = b1 - em * 0.25; join([[x0 + w1 + em * 0.12, mid], ...blocks(x0 + w1 + em * 0.25, r.x + r.w, mid, A)]); }
-      const w2 = text('More human', b2);
-      if (narrow) { const mid = b2 + em * 0.55; join([[x0 + w2 + em * 0.1, mid - em * 0.1], ...beat(x0, r.x + r.w, mid, A * 1.4, [0.35, 0.75]).reverse()]); }
-      else { const mid = b2 - em * 0.25; join([[x0 + w2 + em * 0.12, mid], ...beat(x0 + w2 + em * 0.25, r.x + r.w, mid, A * 1.5, [0.45, 0.85])]); }
+      // friction, as square single strokes on the x-height grid
+      const fr = box(fw), b1 = base(fw), gap = 0.3;
+      let u = 0; const strokes = [];
+      for (const ch of 'friction') { const [gw, ss] = BLOCK[ch]; ss.forEach((s) => strokes.push(s.map(([x, y]) => [u + x, y]))); u += gw + gap; }
+      const sx = fr.w / (u - gap);
+      strokes.forEach((s) => lift(s.map(([x, y], i) => [fr.x + x * sx, b1 - y * xh]).flatMap((p, i, A) => (i && i < A.length - 1 ? [p, p] : [p]))));
+      if (!tail(fw, b1, (x0, x1, mid, A) => blocks(x0, x1, mid, A))) { const m = row.y + row.h * 0.28; lift(blocks(row.x, row.x + row.w, m, row.h * 0.13)); }
+      // human, in script
+      const hr = box(hw), b2 = base(hw), adv = [...'human'].reduce((n, c) => n + GLYPHS[c][0], 0);
+      const em = Math.min(fs * 1.35, hr.w * 1000 / adv);
+      write('human', hr.x, b2, em).strokes.forEach((s) => { const e = P[P.length - 1]; if (Math.hypot(s[0][0] - e[0], s[0][1] - e[1]) < em * 0.3) join(s); else lift(s); });
+      if (!tail(hw, b2, (x0, x1, mid, A) => beat(x0, x1, mid, A * 1.5, [0.4, 0.82]))) { const m = row.y + row.h * 0.74; lift(beat(row.x, row.x + row.w, m, row.h * 0.17, [0.18, 0.6]).reverse()); }
     }
     const fig = document.querySelector('[data-ink="portrait"]');
     if (visible(fig)) {
