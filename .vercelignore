@@ -6,3 +6,4 @@ mockups/
 scripts/*
 !scripts/build-brand.mjs
 !scripts/check-brand.mjs
+!scripts/build-writing.mjs

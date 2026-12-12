@@ -14,3 +14,10 @@ CLAUDE.md
 # STAT 121 review decks stay private until after class (see stat-121/reviews/README.md)
 stat-121/reviews/drafts/
 .stat-121-review/
+
+# Writing pages are generated from writing/<slug>/post.md by scripts/build-writing.mjs.
+writing/index.html
+writing/*/index.html
+writing/feed.xml
+writing/posts.json
+!writing/desk/index.html
