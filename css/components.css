@@ -1,7 +1,10 @@
 /* Navigation remains readable and usable without JavaScript. */
 .header { padding: 24px 0; }
 .nav-container,.nav-right { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
-.wordmark { font-size: 28px; letter-spacing: -.035em; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.wordmark { display: inline-flex; align-items: center; gap: 14px; font-size: 28px; letter-spacing: -.035em; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.wordmark-mark { width: 44px; height: 50px; flex-shrink: 0; background: currentColor; -webkit-mask: url(/brand/logo/head-bold-ink.svg) center / contain no-repeat; mask: url(/brand/logo/head-bold-ink.svg) center / contain no-repeat; }
+.wordmark-text { display: flex; flex-direction: column; gap: 5px; }
+.wordmark-tag { font-size: 13px; font-weight: 500; letter-spacing: -.01em; color: var(--muted); }
 .nav-menu { display: flex; list-style: none; align-items: center; gap: 26px; margin: 0; padding: 0; }
 .nav-menu a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 500; gap: 10px; }
 .nav-menu a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; }

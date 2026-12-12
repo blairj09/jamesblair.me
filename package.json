@@ -5,7 +5,7 @@
   "scripts": {
     "test:polls": "node --test tests/polls/api.test.mjs tests/polls/leaderboard.test.mjs tests/polls/presenter.test.mjs tests/polls/review-deck.test.mjs tests/polls/text.test.mjs",
     "test:nanas-garden": "node --test tests/nanas-garden/api.test.mjs",
-    "build:css": "cat css/base.css css/components.css css/layout.css css/chat.css css/responsive.css > style.css",
+    "build:css": "cat css/base.css css/components.css css/layout.css css/chat.css css/responsive.css css/ink.css > style.css",
     "watch:css": "npm run build:css && echo 'CSS built successfully'",
     "serve": "python3 -m http.server 8000",
     "build:brand": "node scripts/build-brand.mjs",
