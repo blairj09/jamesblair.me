@@ -1,0 +1,43 @@
+/* One ink line (ink.js). The line is an SVG over the whole page, drawn with a fountain
+   pen outline and revealed through a mask as the reader scrolls. Photos sit above it so
+   the ink runs behind them like paper under a print. */
+body { position: relative; }
+.ink-layer { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.ink-on-page { fill: var(--ink); }
+.ink-on-citron { fill: var(--on-citron); }
+.ink-reveal { fill: none; stroke: white; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+.ink-slot { display: block; pointer-events: none; }
+.speaking-feature figure,.about-heading img,.life-photos figure,.project-preview { position: relative; z-index: 2; }
+
+/* Hero: blanks, pulse and the line portrait */
+.ink-word { position: relative; display: inline-block; }
+.ink-strike { position: absolute; left: -.06em; top: 0; width: calc(100% + .12em); height: 100%; overflow: visible; pointer-events: none; }
+.ink-strike path { fill: var(--on-citron); }
+.hero-pulse { display: none; height: clamp(56px,6vw,88px); margin: 26px 0 6px; }
+.js .hero-pulse { display: block; }
+.hero-portrait { aspect-ratio: 4 / 5; align-self: center; }
+.hero-portrait .ink-static { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.hero-portrait.ink-drawn .ink-static { visibility: hidden; }
+
+/* Doodle slots */
+.ink-bubble { width: 170px; height: 120px; align-self: flex-end; margin-top: 18px; }
+.work-row { position: relative; }
+.ink-bell { position: absolute; right: calc(24px + 7%); top: 16px; bottom: 16px; width: min(16%,160px); }
+.projects-heading { position: relative; }
+.ink-wrench { position: absolute; right: 0; top: -30px; width: 150px; height: 110px; }
+.ink-about { display: flex; align-items: end; gap: 28px; margin-top: 36px; }
+.ink-about img { margin-top: 0; }
+.ink-bulb { width: 110px; height: 150px; flex: none; }
+.ink-ride { width: 100%; max-width: 330px; height: 120px; margin-top: 34px; }
+.contact-section { position: relative; }
+.ink-mail { position: absolute; right: 6px; bottom: 140px; width: 104px; height: 80px; }
+.ink-end { position: absolute; right: 0; bottom: 28px; width: 210px; height: 42px; }
+
+@media (max-width: 1100px) { .ink-bell { display: none; } }
+@media (max-width: 900px) { .ink-wrench { display: none; } }
+@media (max-width: 540px) {
+  .ink-mail,.ink-bulb { display: none; }
+  .ink-bubble { align-self: center; }
+  .hero-portrait { width: min(100%,320px); justify-self: center; }
+  .ink-end { bottom: 12px; }
+}
