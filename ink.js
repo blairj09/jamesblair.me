@@ -3,7 +3,8 @@
 // A fountain pen starts under the wordmark. The headline is typed except "human". The pen
 // strikes through "friction" and writes "human" in script, whose last stroke carries on and
 // draws the line portrait, then follows the reader down
-// the page and turns into a doodle at each [data-ink] slot. The stroke only ever
+// the page and turns into a doodle at each [data-ink] slot. The pen keeps up with the
+// bottom of the screen and always finishes a doodle once it starts one. The stroke only ever
 // moves forward. With reduced motion the whole line is drawn at once. Without
 // JavaScript the hero shows the static portrait.
 (() => {
@@ -110,7 +111,7 @@
     const ox = r.x + (r.w - w) / 2, oy = r.y + (r.h - h) / 2;
     return pts.map(([x, y]) => [ox + x * w, oy + y * h]);
   }
-  let uid = 0, svg, maskPath, T = 1, Ls = [], pm = [], shown = 0, floor = 0, heroEnd = 0, run = 0, last = -1;
+  let uid = 0, spans = [], svg, maskPath, T = 1, Ls = [], pm = [], shown = 0, floor = 0, heroEnd = 0, run = 0, last = -1;
   const visible = (n) => n && n.offsetParent !== null && n.getBoundingClientRect().width > 0;
   function build() {
     svg?.remove();
@@ -153,6 +154,7 @@
       fig.classList.add('ink-drawn');
     }
     const heroRuns = runs.length, heroPts = P.length;
+    spans = [];
     // Each doodle: leave the last one, travel down the margin, come in above the next.
     for (const slot of document.querySelectorAll('[data-ink]')) {
       const k = slot.dataset.ink;
@@ -160,6 +162,7 @@
       const pts = fit(box(slot), DOODLES[k]), prev = P[P.length - 1], q = pts[0];
       if (q[1] - prev[1] > 60) join([[prev[0], prev[1] + 16], [lane, prev[1] + 30], [lane, q[1] - 30], [q[0], q[1] - 14]]);
       join(pts);
+      const ys = pts.map((p) => p[1]); spans.push([Math.min(...ys) - 40, Math.max(...ys)]);
     }
     const end = P[P.length - 1]; join([[end[0] + 6, end[1] + 2]]);
     // Sample every run, measure along the ink only (lifts cost nothing).
@@ -184,7 +187,9 @@
   function target() {
     const doc = document.documentElement;
     if (RM.matches || scrollY + innerHeight >= doc.scrollHeight - 8) return T;
-    const y = scrollY + innerHeight * 0.72;
+    // Draw to the bottom of the screen, and never stop partway through a doodle.
+    let y = scrollY + innerHeight;
+    for (const [a, b] of spans) if (y > a && y < b) y = b + 1;
     let lo = 0, hi = pm.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pm[mid] <= y) lo = mid; else hi = mid - 1; }
     return Math.max(floor, Ls[lo] || 0);
