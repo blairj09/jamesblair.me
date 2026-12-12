@@ -142,16 +142,16 @@
       // human in script, and the last stroke of human carries on as the line.
       const h1 = fw.closest('h1'), fs = parseFloat(getComputedStyle(h1).fontSize), xh = fs * 0.53;
       const base = (w) => { let p = w.querySelector('.ink-base'); if (!p) { p = document.createElement('i'); p.className = 'ink-base'; p.style.cssText = 'display:inline-block;width:0;height:0'; w.append(p); } return box(p).y; };
-      const after = (w) => { const r = document.createRange(), t = w.nextSibling; r.setStart(t, 0); r.setEnd(t, 1); return r.getBoundingClientRect().right + scrollX; };
       // friction stays typed. Two quick pen strikes through it, there and back.
       const fr = box(fw), b1 = base(fw), m1 = b1 - xh * 0.5;
       lift([[fr.x - fs * 0.1, m1 + xh * 0.08], [fr.x + fr.w * 0.35, m1 - xh * 0.02], [fr.x + fr.w * 0.7, m1 - xh * 0.1], [fr.x + fr.w + fs * 0.08, m1 - xh * 0.2], [fr.x + fr.w * 0.6, m1 + xh * 0.06], [fr.x + fr.w * 0.1, m1 + xh * 0.16]]);
-      // human, in script, then over the full stop and away
+      // human, in script. Then the pen presses a full stop and sweeps away from it.
       const hr = box(hw), b2 = base(hw), adv = [...'human'].reduce((n, c) => n + GLYPHS[c][0], 0);
-      const em = Math.min(fs * 1.3, hr.w * 880 / adv);
-      write('human', hr.x, b2, em).strokes.forEach((s) => { const e = P[P.length - 1]; if (Math.hypot(s[0][0] - e[0], s[0][1] - e[1]) < em * 0.3) join(s); else lift(s); });
-      const dot = after(hw);
-      join([[dot - fs * 0.04, b2 - xh * 0.72], [dot + fs * 0.4, b2 - xh * 0.62]]);
+      const em = Math.min(fs * 1.3, hr.w * 880 / adv), hs = write('human', hr.x, b2, em).strokes;
+      hs.forEach((s) => { const e = P[P.length - 1]; if (Math.hypot(s[0][0] - e[0], s[0][1] - e[1]) < em * 0.3) join(s); else lift(s); });
+      const r = Math.max(2.2, fs * 0.035), cx = Math.max(...hs.flat().map((p) => p[0])) + fs * 0.16, cy = b2 - r * 1.2;
+      lift(Array.from({ length: 41 }, (_, i) => { const a = (i - 40) / 12 * 2 * Math.PI - Math.PI / 2, k = r * (0.1 + 0.9 * i / 40); return [cx + Math.cos(a) * k, cy + Math.sin(a) * k]; }));
+      join([[cx + fs * 0.7, cy - xh * 0.3]]);
     }
     const fig = document.querySelector('[data-ink="portrait"]');
     if (visible(fig)) {
