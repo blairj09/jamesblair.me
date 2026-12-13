@@ -24,6 +24,7 @@
   // When a page is too dense to fit at the smallest size, the page grows taller instead.
   function fit(fig) {
     const typed = fig.querySelector('.scan-typed');
+    if (typed.classList.contains('is-aligned')) return fitLines(typed);
     const img = fig.querySelector('.scan-hand img');
     const target = img.getBoundingClientRect().height;
     if (!target) return;
@@ -36,6 +37,21 @@
       if (typed.scrollHeight <= target + 1) lo = mid; else hi = mid;
     }
     typed.style.fontSize = lo + 'px';
+  }
+
+  // Aligned pages: every typed line sits on its handwritten line. Lines share one size
+  // (set in CSS from the page's typical line height). A line too long for its box shrinks
+  // to fit. A short one spreads its words to span the same width as the handwriting.
+  function fitLines(typed) {
+    for (const span of typed.querySelectorAll('.scan-lines span')) {
+      span.style.fontSize = ''; span.style.wordSpacing = '';
+      const box = span.clientWidth, text = span.scrollWidth;
+      if (!box) continue;
+      if (text > box) { span.style.fontSize = parseFloat(getComputedStyle(span).fontSize) * box / text + 'px'; continue; }
+      const gaps = (span.textContent.match(/ /g) || []).length;
+      const size = parseFloat(getComputedStyle(span).fontSize);
+      if (gaps) span.style.wordSpacing = Math.min((box - text) / gaps, size * 0.6) + 'px';
+    }
   }
 
   for (const fig of figures) {

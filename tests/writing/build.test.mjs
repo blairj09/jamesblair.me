@@ -27,3 +27,23 @@ test('slugs are short and safe', () => {
   assert.equal(slugify('Why I’m writing — by hand!'), 'why-im-writing-by-hand');
   assert.equal(slugify('   '), 'entry');
 });
+
+import { shapePage } from '../../api/writing.js';
+import { alignedLines } from '../../scripts/build-writing.mjs';
+
+test('transcribed lines keep their handwritten breaks and line up with their boxes', () => {
+  const { text, boxes } = shapePage([
+    { text: '# Title', new_paragraph: false, box: [100, 50, 400, 100] },
+    { text: 'First line of the', new_paragraph: true, box: [100, 150, 900, 200] },
+    { text: 'paragraph.', new_paragraph: false, box: [100, 200, 500, 250] },
+  ], [1000, 1250]);
+  assert.equal(text, '# Title\n\nFirst line of the\nparagraph.');
+  assert.deepEqual(boxes[1], [0.1, 0.12, 0.9, 0.16]);
+  const lines = alignedLines(text, boxes);
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0].text, 'Title');
+  assert.equal(lines[0].heading, true);
+  assert.match(markdown(text), /<p>First line of the paragraph\.<\/p>/);
+  // An edit that joins two lines turns alignment off for that page.
+  assert.equal(alignedLines('# Title\n\nFirst line of the paragraph.', boxes), null);
+});

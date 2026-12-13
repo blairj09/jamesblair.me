@@ -16,6 +16,14 @@
 .js .scan-typed { aspect-ratio: auto; }
 .scan-typed > * + * { margin-top: .8em; }
 .scan-typed h3 { font-size: 1.2em; font-weight: 600; }
+.scan-stage { container-type: inline-size; }
+/* Aligned pages: each typed line sits where its handwritten line sits. */
+.scan-typed.is-aligned, .js .scan-typed.is-aligned { position: relative; aspect-ratio: var(--scan-ratio); padding: 0; }
+.scan-lines span { position: absolute; display: flex; align-items: center; white-space: nowrap; overflow: visible;
+  font-size: calc(var(--line-h) * var(--scan-ar) * 100cqw * .6); line-height: 1; }
+.js .scan-typed.is-aligned .scan-flow { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not(.js) .scan-lines { display: none; }
+html:not(.js) .scan-typed.is-aligned { aspect-ratio: auto; padding: 7% 8%; }
 .scan-typed blockquote { padding-left: 1em; border-left: 2px solid var(--citron-ink); }
 .scan-typed ul, .scan-typed ol { padding-left: 1.3em; }
 .scan-hand { position: absolute; inset: 0; background: var(--paper); clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
@@ -115,3 +123,7 @@ html:not(.js) .scan-divider, html:not(.js) .scan-range, html:not(.js) .scan-mode
   .desk-scan img.is-zoomed { width: 200%; max-width: none; }
   .desk-primary { flex: 1 1 auto; }
 }
+.scan-lines .is-heading { font-weight: 600; }
+.desk textarea[wrap="off"] { white-space: pre; overflow-x: auto; }
+.desk .desk-align { font-size: 13px; color: var(--muted); }
+.desk .desk-align.is-off { color: var(--ink); font-weight: 600; }

@@ -23,7 +23,8 @@ async function load() {
   return new Promise((r) => { const q = d.transaction('kv').objectStore('kv').get('draft'); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); });
 }
 
-let state = { mode: 'new', pages: [], texts: [], title: '', date: today(), slug: '' };
+const fresh = () => ({ mode: 'new', pages: [], texts: [], layout: [], title: '', date: today(), slug: '' });
+let state = fresh();
 const save = () => store(state);
 
 async function api(action, body) {
@@ -35,12 +36,26 @@ async function api(action, body) {
   return data;
 }
 
-// Images: shrink to a sensible size for the web and for the 4.5 MB request limit.
-async function encode(source, edge = 1800, quality = 0.82) {
+// The size Claude Opus 5.5 reads an image at (long edge 2576, 4784 visual tokens of
+// 28 x 28 px). Sending pages at or under it means Claude never resizes them, so the
+// line boxes it returns are in this image's own pixels.
+function claudeSize(width, height, maxEdge = 2576, maxTokens = 4784) {
+  const fits = (w, h) => Math.ceil(w / 28) * 28 <= maxEdge && Math.ceil(h / 28) * 28 <= maxEdge && Math.ceil(w / 28) * Math.ceil(h / 28) <= maxTokens;
+  if (fits(width, height)) return [width, height];
+  if (height > width) { const [h, w] = claudeSize(height, width, maxEdge, maxTokens); return [w, h]; }
+  const aspect = width / height;
+  let lo = 1, hi = width;
+  while (lo + 1 < hi) { const mid = (lo + hi) >> 1; if (fits(mid, Math.max(Math.round(mid / aspect), 1))) lo = mid; else hi = mid; }
+  return [lo, Math.max(Math.round(lo / aspect), 1)];
+}
+
+// Images: sized for Claude, and small enough for the 4.5 MB request limit.
+async function encode(source, edge = 2576, quality = 0.82) {
   const bmp = source instanceof Blob ? await createImageBitmap(source, { imageOrientation: 'from-image' }) : source;
   const scale = Math.min(1, edge / Math.max(bmp.width, bmp.height));
+  const [w, h] = claudeSize(Math.round(bmp.width * scale), Math.round(bmp.height * scale));
   const c = document.createElement('canvas');
-  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.width = w; c.height = h;
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', quality);
 }
@@ -52,18 +67,19 @@ async function pdfPages(file) {
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
     const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: 1800 / Math.max(base.width, base.height) });
+    const [w] = claudeSize(Math.round(base.width * 4), Math.round(base.height * 4));
+    const viewport = page.getViewport({ scale: w / base.width });
     const c = document.createElement('canvas');
     c.width = Math.round(viewport.width); c.height = Math.round(viewport.height);
     await page.render({ canvas: c, canvasContext: c.getContext('2d'), viewport }).promise;
-    out.push(c.toDataURL('image/jpeg', 0.82));
+    out.push(await encode(c));
   }
   return out;
 }
 const size = () => state.pages.reduce((n, p) => n + p.length, 0);
 async function shrinkToFit() {
   // Base64 adds a third, so keep the pages under about 3.8 MB of text in total.
-  for (const [edge, q] of [[1600, 0.75], [1400, 0.68], [1200, 0.6]]) {
+  for (const [edge, q] of [[1800, 0.75], [1500, 0.68], [1200, 0.6]]) {
     if (size() < 3.8e6) return;
     state.pages = await Promise.all(state.pages.map(async (p) => {
       const img = new Image(); img.src = p; await img.decode();
@@ -121,14 +137,24 @@ function renderReview() {
     const wrap = document.createElement('section');
     wrap.className = 'desk-page';
     wrap.innerHTML = `<a class="desk-scan" target="_blank" rel="noopener"><img alt="Scan of page ${i + 1}"></a>
-<div class="desk-text"><label for="text-${i}">Page ${i + 1} of ${state.pages.length}</label><textarea id="text-${i}" spellcheck="true"></textarea><div class="desk-chips" aria-label="Hard to read on page ${i + 1}"></div></div>`;
+<div class="desk-text"><label for="text-${i}">Page ${i + 1} of ${state.pages.length}</label><textarea id="text-${i}" spellcheck="true" wrap="off"></textarea><p class="desk-align" aria-live="polite"></p><div class="desk-chips" aria-label="Hard to read on page ${i + 1}"></div></div>`;
     const img = wrap.querySelector('img'); img.src = src;
     const link = wrap.querySelector('a');
     link.href = src.startsWith('data:') ? '#' : src;
     link.addEventListener('click', (e) => { if (src.startsWith('data:')) { e.preventDefault(); img.classList.toggle('is-zoomed'); } });
     const ta = wrap.querySelector('textarea'); ta.value = state.texts[i] || '';
     const chips = wrap.querySelector('.desk-chips');
+    const align = wrap.querySelector('.desk-align');
+    const boxes = state.layout?.[i];
+    const paintAlign = () => {
+      if (!Array.isArray(boxes)) { align.textContent = state.mode === 'edit' ? '' : 'Shows as flowing text beside the scan.'; align.className = 'desk-align'; return; }
+      const n = ta.value.split('\n').filter((l) => l.trim()).length;
+      const ok = n === boxes.length;
+      align.textContent = ok ? `Lined up with the page, ${n} lines.` : `This page has ${boxes.length} handwritten lines and the text has ${n}. Keep one text line per handwritten line, or this page shows as flowing text.`;
+      align.className = 'desk-align' + (ok ? '' : ' is-off');
+    };
     const paint = () => {
+      paintAlign();
       chips.replaceChildren(...unsure(ta.value).map((m) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'desk-chip'; b.textContent = m[1] || '?';
         b.addEventListener('click', () => { ta.focus(); ta.setSelectionRange(m.index, m.index + m[0].length); });
@@ -166,7 +192,7 @@ $('transcribe').addEventListener('click', async () => {
   status('Reading your handwriting…');
   try {
     const out = await api('transcribe', { pages: state.pages });
-    state.texts = out.pages; state.title = state.title || out.title; state.mode = 'new';
+    state.texts = out.pages; state.layout = out.layout || []; state.title = state.title || out.title; state.mode = 'new';
     save(); status(''); renderReview(); show('review'); $('title').focus();
   } catch (e) {
     status(e.message);
@@ -174,7 +200,7 @@ $('transcribe').addEventListener('click', async () => {
   } finally { clearInterval(tick); busy = false; $('transcribe').disabled = false; }
 });
 $('skip').addEventListener('click', () => {
-  state.texts = state.pages.map((_, i) => state.texts[i] || ''); state.mode = 'new';
+  state.texts = state.pages.map((_, i) => state.texts[i] || ''); state.layout = []; state.mode = 'new';
   save(); renderReview(); show('review'); $('title').focus();
 });
 
@@ -189,12 +215,12 @@ $('publish').addEventListener('click', async () => {
     const texts = state.texts.map((t) => t.replace(/\[\[(.*?)\]\]/g, '$1'));
     const out = state.mode === 'edit'
       ? await api('save', { slug: state.slug, title: state.title, date: state.date, texts })
-      : await api('publish', { title: state.title, date: state.date, texts, pages: state.pages });
+      : await api('publish', { title: state.title, date: state.date, texts, pages: state.pages, layout: state.layout });
     await store(undefined);
     $('done-text').textContent = `It goes live in about a minute, once the site finishes deploying${out.branch !== 'main' ? ` from the ${out.branch} branch (this is a preview, not the live site)` : ''}.`;
     $('done-link').href = out.url;
     $('done').querySelector('h1').textContent = state.mode === 'edit' ? 'Saved.' : 'Published.';
-    state = { mode: 'new', pages: [], texts: [], title: '', date: today(), slug: '' };
+    state = fresh();
     status(''); show('done');
   } catch (e) {
     status(e.message);
@@ -204,7 +230,7 @@ $('publish').addEventListener('click', async () => {
 $('discard').addEventListener('click', async () => {
   if ($('discard').dataset.armed !== '1') { $('discard').dataset.armed = '1'; $('discard').textContent = 'Tap again to throw this away'; return; }
   $('discard').dataset.armed = ''; $('discard').textContent = 'Start over';
-  state = { mode: 'new', pages: [], texts: [], title: '', date: today(), slug: '' };
+  state = fresh();
   await store(undefined); renderThumbs(); status(''); show('start');
 });
 $('again').addEventListener('click', () => { renderThumbs(); show('start'); });
@@ -228,9 +254,10 @@ async function listEntries() {
 async function editEntry(p) {
   const text = await (await fetch(`/writing/${p.slug}/post.md`, { cache: 'no-store' })).text();
   const body = text.replace(/^---\n[\s\S]*?\n---\n?/, '');
+  const layout = await fetch(`/writing/${p.slug}/layout.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { pages: [] })).catch(() => ({ pages: [] }));
   state = { mode: 'edit', slug: p.slug, title: p.title, date: p.date,
     pages: p.pages.map((f) => `/writing/${p.slug}/${f}`),
-    texts: body.split(/^\s*<!--\s*page\s*-->\s*$/m).map((t) => t.trim()) };
+    texts: body.split(/^\s*<!--\s*page\s*-->\s*$/m).map((t) => t.trim()), layout: layout.pages || [] };
   save(); renderReview(); show('review'); scrollTo(0, 0);
 }
 

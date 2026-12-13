@@ -42,15 +42,16 @@ export function postFile({ title, date, pages, texts }) {
   return `---\ntitle: ${oneLine(title).replace(/^"|"$/g, '')}\ndate: ${date}\npages: ${pages.join(', ')}\n---\n${body}\n`;
 }
 
-const PROMPT = `These are photos of handwritten pages from James Blair's notebook, in order. He writes with a fountain pen and his handwriting is hard to read. Transcribe them for his website.
+const PROMPT = `These are photos of handwritten pages from James Blair's notebook, in order. He writes with a fountain pen and his handwriting is hard to read. Transcribe them for his website, where the typed text is shown lined up over the scan, line for line.
 
 Rules:
 - Transcribe exactly what he wrote. Do not fix grammar, reword, finish a thought, or add anything. Keep his spelling unless a slip is obvious (a doubled or dropped letter).
 - Leave out words he crossed out.
-- Keep his paragraph breaks. Separate paragraphs with a blank line. Join lines that only wrap because the page ran out of room.
-- If a page opens with a title or heading line, keep it as a Markdown heading ("# ..."). Use "- " for bulleted lists, "1. " for numbered ones, and *asterisks* for underlined words.
-- When you are not sure of a word, give your best guess wrapped in double brackets, like [[guess]]. Use this for every word you would not bet on. James reviews these before anything is published.
-- If something cannot be read at all, write [[?]].
+- Give one entry in "lines" for every handwritten line, top to bottom, with the words that are on that line. Never merge two handwritten lines or split one.
+- Set "new_paragraph" to true on the first line of each paragraph after the first, and on a line that follows a visible gap.
+- For each line give "box": [left, top, right, bottom], the pixel coordinates in that image of the ink on that line, measured from the image's top left corner. Hug the letters, ignoring ruled lines and margins.
+- If a line is a title or heading, start its text with "# ". Start bulleted lines with "- " and numbered ones with "1. " as written. Wrap underlined words in *asterisks*.
+- When you are not sure of a word, give your best guess wrapped in double brackets, like [[guess]]. Use this for every word you would not bet on. James reviews these before anything is published. If something cannot be read at all, write [[?]].
 - Return one entry in "pages" for each photo, in the same order.
 - For "title", use the heading he wrote if there is one. Otherwise suggest a short, plain title (2 to 6 words) built from his own words, in sentence case.`;
 
@@ -60,9 +61,53 @@ const SCHEMA = {
   required: ['title', 'pages'],
   properties: {
     title: { type: 'string' },
-    pages: { type: 'array', items: { type: 'string' } },
+    pages: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['lines'],
+        properties: {
+          lines: {
+            type: 'array',
+            items: {
+              type: 'object', additionalProperties: false, required: ['text', 'new_paragraph', 'box'],
+              properties: { text: { type: 'string' }, new_paragraph: { type: 'boolean' }, box: { type: 'array', items: { type: 'number' } } },
+            },
+          },
+        },
+      },
+    },
   },
 };
+
+// Width and height from a JPEG, PNG or WebP, so line boxes become fractions of the page.
+export function imageSize(b) {
+  if (b[0] === 0x89 && b[1] === 0x50) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 12, 16) === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+// Lines from the model become the page text (one handwritten line per text line, a blank
+// line between paragraphs) and boxes as fractions of the page, rounded.
+export function shapePage(lines, size) {
+  const kept = (lines || []).filter((l) => String(l.text || '').trim());
+  const text = kept.map((l, i) => (i && l.new_paragraph ? '\n' : '') + String(l.text).trim()).join('\n');
+  if (!size) return { text, boxes: null };
+  const [w, h] = size;
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const boxes = kept.map((l) => {
+    const [x0, y0, x1, y1] = Array.isArray(l.box) && l.box.length === 4 ? l.box.map(Number) : [0, 0, 0, 0];
+    return [x0 / w, y0 / h, x1 / w, y1 / h].map((v) => +clamp(v).toFixed(4));
+  });
+  const usable = boxes.every(([x0, y0, x1, y1]) => x1 > x0 && y1 > y0);
+  return { text, boxes: usable ? boxes : null };
+}
 
 async function transcribe(images) {
   const client = new Anthropic();
@@ -84,8 +129,8 @@ async function transcribe(images) {
   if (response.stop_reason === 'max_tokens') throw Object.assign(new Error('That was too much to transcribe at once. Try fewer pages.'), { status: 413 });
   const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
   const out = JSON.parse(text);
-  const pages = images.map((_, i) => String(out.pages?.[i] ?? ''));
-  return { title: String(out.title || '').trim(), pages };
+  const shaped = images.map((img, i) => shapePage(out.pages?.[i]?.lines, imageSize(Buffer.from(img.data, 'base64'))));
+  return { title: String(out.title || '').trim(), pages: shaped.map((p) => p.text), layout: shaped.map((p) => p.boxes) };
 }
 
 // GitHub, through the Git Data API so one publish is one commit.
@@ -117,6 +162,18 @@ async function commit(gh, branch, files, message) {
   const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message, tree: newTree.sha, parents: [ref.object.sha] }) });
   await gh(`/git/refs/heads/${refPath(branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
   return c.sha;
+}
+
+// Line boxes per page from the desk, or null for a page typed by hand.
+function cleanLayout(layout, count) {
+  if (!Array.isArray(layout)) return null;
+  const pages = Array.from({ length: count }, (_, i) => {
+    const page = layout[i];
+    if (!Array.isArray(page) || page.length > 400) return null;
+    const ok = page.every((b) => Array.isArray(b) && b.length === 4 && b.every((v) => typeof v === 'number' && v >= 0 && v <= 1));
+    return ok ? page.map((b) => b.map((v) => +v.toFixed(4))) : null;
+  });
+  return pages.some(Boolean) ? pages : null;
 }
 
 function cleanImages(list) {
@@ -199,6 +256,8 @@ export default async function handler(req, res) {
       const pages = images.map((img, i) => `page-${i + 1}.${img.ext}`);
       const files = images.map((img, i) => ({ path: `writing/${slug}/${pages[i]}`, base64: img.data }));
       files.push({ path: `writing/${slug}/post.md`, text: postFile({ title, date, pages, texts }) });
+      const layout = cleanLayout(body.layout, images.length);
+      if (layout) files.push({ path: `writing/${slug}/layout.json`, text: JSON.stringify({ pages: layout }) + '\n' });
       const sha = await commit(gh, branch, files, `Writing: "${title}"`);
       return res.status(200).json({ slug, url: `/writing/${slug}/`, branch, commit: sha });
     }

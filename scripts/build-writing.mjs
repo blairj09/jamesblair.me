@@ -49,12 +49,23 @@ export function markdown(src) {
   return blocks.map((b) => {
     const lines = b.split('\n');
     if (/^#{1,3}\s/.test(b)) return `<h3>${inline(b.replace(/^#+\s*/, ''))}</h3>`;
-    if (lines.every((l) => /^>\s?/.test(l))) return `<blockquote><p>${lines.map((l) => inline(l.replace(/^>\s?/, ''))).join('<br>')}</p></blockquote>`;
+    if (lines.every((l) => /^>\s?/.test(l))) return `<blockquote><p>${lines.map((l) => inline(l.replace(/^>\s?/, ''))).join(' ')}</p></blockquote>`;
     if (lines.every((l) => /^[-*]\s+/.test(l))) return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^[-*]\s+/, ''))}</li>`).join('')}</ul>`;
     if (lines.every((l) => /^\d+[.)]\s+/.test(l))) return `<ol>${lines.map((l) => `<li>${inline(l.replace(/^\d+[.)]\s+/, ''))}</li>`).join('')}</ol>`;
-    return `<p>${lines.map(inline).join('<br>')}</p>`;
+    return `<p>${lines.map(inline).join(' ')}</p>`;
   }).join('\n');
 }
+// Lines of a page as they sit on paper: every non-blank line, Markdown markers removed.
+export const pageLines = (src) => src.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+const lineText = (l) => l.replace(/^#{1,3}\s+|^>\s?|^[-*]\s+(?=\S)/, (m) => (/^[-*]/.test(m) ? '• ' : ''));
+// layout.json holds one box per line, [x0, y0, x1, y1] as fractions of the scan.
+// A page whose line count no longer matches its boxes falls back to flowing text.
+export function alignedLines(src, boxes) {
+  const lines = pageLines(src);
+  if (!Array.isArray(boxes) || boxes.length !== lines.length || !lines.length) return null;
+  return lines.map((l, i) => ({ text: lineText(l), heading: /^#{1,3}\s/.test(l), box: boxes[i] }));
+}
+const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
 const plain = (src) => src.replace(/\[\[(.+?)\]\]/g, '$1').replace(/[#>*_[\]()]/g, '').replace(/\s+/g, ' ').trim();
 
 function excerpt(texts, words = 32) {
@@ -130,12 +141,21 @@ function imageSize(file) {
 function postPage(post, prev, next) {
   const { slug, meta, texts } = post;
   const n = meta.pages.length;
+  const layoutFile = join(dir, slug, 'layout.json');
+  const layout = existsSync(layoutFile) ? JSON.parse(readFileSync(layoutFile, 'utf8')) : { pages: [] };
   const pages = meta.pages.map((img, i) => {
     const [w, h] = imageSize(join(dir, slug, img));
+    const lines = alignedLines(texts[i] || '', layout.pages?.[i]);
+    const pct = (v) => (v * 100).toFixed(2) + '%';
+    const typed = lines
+      ? `<div class="scan-typed is-aligned" lang="en"><div class="scan-flow">${markdown(texts[i] || '')}</div>
+<div class="scan-lines" aria-hidden="true" style="--line-h:${median(lines.map((l) => l.box[3] - l.box[1])).toFixed(4)}">${lines.map(({ text, heading, box: [x0, y0, x1, y1] }) =>
+          `<span${heading ? ' class="is-heading"' : ''} style="left:${pct(x0)};top:${pct(y0)};width:${pct(x1 - x0)};height:${pct(y1 - y0)}">${inline(text)}</span>`).join('')}</div></div>`
+      : `<div class="scan-typed" lang="en">${markdown(texts[i] || '')}</div>`;
     const label = n > 1 ? `Page ${i + 1} of ${n}` : 'The page';
-    return `<figure class="scan-compare" data-page="${i + 1}" style="--scan-ratio:${w} / ${h}">
+    return `<figure class="scan-compare" data-page="${i + 1}" style="--scan-ratio:${w} / ${h};--scan-ar:${(h / w).toFixed(4)}">
 <div class="scan-stage">
-<div class="scan-typed" lang="en">${markdown(texts[i] || '')}</div>
+${typed}
 <div class="scan-hand" aria-hidden="true"><img src="/writing/${slug}/${esc(img)}" width="${w}" height="${h}" alt="" ${i ? 'loading="lazy" ' : ''}decoding="async"></div>
 <div class="scan-divider" aria-hidden="true"><span class="scan-grip"></span></div>
 </div>
