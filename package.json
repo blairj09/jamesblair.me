@@ -4,6 +4,7 @@
   "description": "Personal website for James Blair with Claude AI chat integration",
   "scripts": {
     "test:polls": "node --test tests/polls/api.test.mjs tests/polls/leaderboard.test.mjs tests/polls/presenter.test.mjs tests/polls/review-deck.test.mjs tests/polls/text.test.mjs",
+    "test:admin": "node --test tests/admin/api.test.mjs",
     "test:nanas-garden": "node --test tests/nanas-garden/api.test.mjs",
     "build:css": "cat css/base.css css/components.css css/layout.css css/chat.css css/responsive.css css/ink.css > style.css",
     "watch:css": "npm run build:css && echo 'CSS built successfully'",
@@ -13,10 +14,19 @@
     "build": "npm run check:brand && npm run build:css",
     "deploy": "vercel --prod"
   },
-  "keywords": ["personal-website", "ai-chat", "claude-api", "data-science", "anthropic"],
+  "keywords": [
+    "personal-website",
+    "ai-chat",
+    "claude-api",
+    "data-science",
+    "anthropic"
+  ],
   "author": "James Blair",
   "license": "MIT",
   "devDependencies": {
     "vercel": "^32.0.0"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.2.0"
   }
 }

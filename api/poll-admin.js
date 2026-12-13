@@ -1,29 +1,21 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { clearSessionCookie, isSiteAdmin, same, sessionCookie } from './_admin-auth.js';
 import { POLL_SCRIPT, pollShape } from './polls.js';
 import { LEADERBOARD_LUA } from './_leaderboard.js';
 import { cleanName } from './_poll-names.js';
 import { RESPONSE_LUA, TEXT_LUA } from './_text-answers.js';
 
-// Instructor dashboard API. Sign in once with POLL_ADMIN_KEY; a signed, HttpOnly
-// cookie then authorizes listing and controlling every poll and room.
+// Instructor dashboard API. Uses the shared site admin session from /admin/
+// (passkey or admin key). The signin action below still takes POLL_ADMIN_KEY
+// and issues that same shared session.
 const origin = 'https://www.jamesblair.me';
-const cookieName = '__Host-stat121-admin';
-const sessionLifetime = 12 * 60 * 60;
 const ttl = 7 * 24 * 60 * 60;
 const idPattern = /^[a-f0-9]{24}$/;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
-const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length < 512 &&
-  timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
-const sign = (value, secret) => createHmac('sha256', secret).update('stat121-admin\0' + value).digest('base64url');
 
+// The secret argument is kept so callers like the presenter need no change.
 export function isAdmin(req, secret) {
-  if (!secret) return false;
-  const pair = (req.headers.cookie || '').split(';').map((part) => part.trim())
-    .find((part) => part.startsWith(cookieName + '='));
-  if (!pair) return false;
-  const [label, expires, signature, extra] = pair.slice(cookieName.length + 1).split('.');
-  return extra === undefined && label === 'admin' && /^\d{10}$/.test(expires || '') &&
-    Number(expires) > Math.floor(Date.now() / 1000) && same(signature, sign('admin.' + expires, secret));
+  return Boolean(secret) && isSiteAdmin(req);
 }
 
 const summaryScript = LEADERBOARD_LUA + TEXT_LUA + `
@@ -225,12 +217,11 @@ export default async function handler(req, res) {
       await new Promise((resolve) => setTimeout(resolve, 600));
       return fail(401, 'That admin key is not correct.');
     }
-    const expires = String(Math.floor(Date.now() / 1000) + sessionLifetime);
-    res.setHeader('Set-Cookie', `${cookieName}=admin.${expires}.${sign('admin.' + expires, secret)}; Path=/; Max-Age=${sessionLifetime}; Secure; HttpOnly; SameSite=Strict`);
+    res.setHeader('Set-Cookie', sessionCookie('key'));
     return res.status(200).json({ signedIn: true });
   }
   if (req.method === 'POST' && action === 'signout') {
-    res.setHeader('Set-Cookie', cookieName + '=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict');
+    res.setHeader('Set-Cookie', clearSessionCookie());
     return res.status(200).json({ signedIn: false });
   }
   if (!isAdmin(req, secret)) return fail(401, 'Sign in as admin.');
