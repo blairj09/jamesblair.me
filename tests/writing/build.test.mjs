@@ -33,16 +33,22 @@ import { alignedLines } from '../../scripts/build-writing.mjs';
 
 test('transcribed lines keep their handwritten breaks and line up with their boxes', () => {
   const { text, boxes } = shapePage([
-    { text: '# Title', new_paragraph: false, box: [100, 50, 400, 100] },
-    { text: 'First line of the', new_paragraph: true, box: [100, 150, 900, 200] },
-    { text: 'paragraph.', new_paragraph: false, box: [100, 200, 500, 250] },
+    { text: '# Title', new_paragraph: false, box: [100, 50, 400, 100], words: [[100, 400], [100, 400]] },
+    { text: 'First line of the', new_paragraph: true, box: [100, 150, 900, 200], words: [[100, 300], [320, 500], [520, 600], [620, 900]] },
+    { text: 'paragraph.', new_paragraph: false, box: [100, 200, 500, 250], words: [[100, 500], [0, 0]] },
   ], [1000, 1250]);
   assert.equal(text, '# Title\n\nFirst line of the\nparagraph.');
-  assert.deepEqual(boxes[1], [0.1, 0.12, 0.9, 0.16]);
+  assert.deepEqual(boxes[1].b, [0.1, 0.12, 0.9, 0.16]);
+  assert.deepEqual(boxes[0].w, [[0.1, 0.4]]);
+  assert.equal(boxes[2].w, undefined); // word count did not match its text, so no word spans
   const lines = alignedLines(text, boxes);
   assert.equal(lines.length, 3);
   assert.equal(lines[0].text, 'Title');
   assert.equal(lines[0].heading, true);
+  assert.deepEqual(lines[1].words.map((w) => w.x), [[0.1, 0.3], [0.32, 0.5], [0.52, 0.6], [0.62, 0.9]]);
+  // Without word spans, words are spread over the line by letter count.
+  assert.equal(lines[2].words.length, 1);
+  assert.deepEqual(lines[2].words[0].x, [0.1, 0.5]);
   assert.match(markdown(text), /<p>First line of the paragraph\.<\/p>/);
   // An edit that joins two lines turns alignment off for that page.
   assert.equal(alignedLines('# Title\n\nFirst line of the paragraph.', boxes), null);
