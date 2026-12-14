@@ -50,7 +50,6 @@ Rules:
 - Give one entry in "lines" for every handwritten line, top to bottom, with the words that are on that line. Never merge two handwritten lines or split one.
 - Set "new_paragraph" to true on the first line of each paragraph after the first, and on a line that follows a visible gap.
 - For each line give "box": [left, top, right, bottom], the pixel coordinates in that image of the ink on that line, measured from the image's top left corner. Hug the letters, ignoring ruled lines and margins.
-- For each line also give "words": one [left, right] pair of pixel x coordinates for every word in that line's text, in order, where a word is anything between spaces (so "# Title" has two entries: one for the "#" at the start of the title's first word, one for "Title"; give the "#" or "-" the same pair as the word after it). The site uses these so a reader can slide between the scan and the typed text without a word being cut in half.
 - If a line is a title or heading, start its text with "# ". Start bulleted lines with "- " and numbered ones with "1. " as written. Wrap underlined words in *asterisks*.
 - When you are not sure of a word, give your best guess wrapped in double brackets, like [[guess]]. Use this for every word you would not bet on. James reviews these before anything is published. If something cannot be read at all, write [[?]].
 - Return one entry in "pages" for each photo, in the same order.
@@ -70,11 +69,8 @@ const SCHEMA = {
           lines: {
             type: 'array',
             items: {
-              type: 'object', additionalProperties: false, required: ['text', 'new_paragraph', 'box', 'words'],
-              properties: {
-                text: { type: 'string' }, new_paragraph: { type: 'boolean' }, box: { type: 'array', items: { type: 'number' } },
-                words: { type: 'array', items: { type: 'array', items: { type: 'number' } } },
-              },
+              type: 'object', additionalProperties: false, required: ['text', 'new_paragraph', 'box'],
+              properties: { text: { type: 'string' }, new_paragraph: { type: 'boolean' }, box: { type: 'array', items: { type: 'number' } } },
             },
           },
         },
@@ -105,19 +101,11 @@ export function shapePage(lines, size) {
   if (!size) return { text, boxes: null };
   const [w, h] = size;
   const clamp = (v) => Math.min(1, Math.max(0, v));
-  const fx = (v) => +clamp(Number(v) / w).toFixed(4);
   const boxes = kept.map((l) => {
     const [x0, y0, x1, y1] = Array.isArray(l.box) && l.box.length === 4 ? l.box.map(Number) : [0, 0, 0, 0];
-    const b = [x0 / w, y0 / h, x1 / w, y1 / h].map((v) => +clamp(v).toFixed(4));
-    // Words as the site splits them: "#" and ">" markers dropped, so they line up with
-    // the words shown. Kept only when every word has a sensible span.
-    const tokens = String(l.text).trim().split(/\s+/);
-    let spans = Array.isArray(l.words) && l.words.length === tokens.length ? l.words : null;
-    if (spans && /^(#{1,3}|>)$/.test(tokens[0])) spans = spans.slice(1);
-    const wordSpans = spans && spans.every((p) => Array.isArray(p) && p.length === 2 && Number(p[1]) > Number(p[0])) ? spans.map(([a, z]) => [fx(a), fx(z)]) : null;
-    return wordSpans ? { b, w: wordSpans } : { b };
+    return [x0 / w, y0 / h, x1 / w, y1 / h].map((v) => +clamp(v).toFixed(4));
   });
-  const usable = boxes.every(({ b: [x0, y0, x1, y1] }) => x1 > x0 && y1 > y0);
+  const usable = boxes.every(([x0, y0, x1, y1]) => x1 > x0 && y1 > y0);
   return { text, boxes: usable ? boxes : null };
 }
 
@@ -182,12 +170,8 @@ function cleanLayout(layout, count) {
   const pages = Array.from({ length: count }, (_, i) => {
     const page = layout[i];
     if (!Array.isArray(page) || page.length > 400) return null;
-    const frac = (v) => typeof v === 'number' && v >= 0 && v <= 1;
-    const box = (b) => Array.isArray(b) && b.length === 4 && b.every(frac);
-    const words = (w) => w === undefined || (Array.isArray(w) && w.length <= 80 && w.every((p) => Array.isArray(p) && p.length === 2 && p.every(frac)));
-    const ok = page.every((e) => (Array.isArray(e) ? box(e) : e && box(e.b) && words(e.w)));
-    const r = (v) => +v.toFixed(4);
-    return ok ? page.map((e) => (Array.isArray(e) ? { b: e.map(r) } : e.w ? { b: e.b.map(r), w: e.w.map((p) => p.map(r)) } : { b: e.b.map(r) })) : null;
+    const ok = page.every((b) => Array.isArray(b) && b.length === 4 && b.every((v) => typeof v === 'number' && v >= 0 && v <= 1));
+    return ok ? page.map((b) => b.map((v) => +v.toFixed(4))) : null;
   });
   return pages.some(Boolean) ? pages : null;
 }

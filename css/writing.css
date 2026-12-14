@@ -19,13 +19,8 @@
 .scan-stage { container-type: inline-size; }
 /* Aligned pages: each typed line sits where its handwritten line sits. */
 .scan-typed.is-aligned, .js .scan-typed.is-aligned { position: relative; aspect-ratio: var(--scan-ratio); padding: 0; }
-.scan-line { position: absolute; left: 0; width: 100%; font-size: calc(var(--line-h) * var(--scan-ar) * 100cqw * .6 * var(--type-scale, 1)); line-height: 1; }
-/* Each typed word starts where its handwritten word starts. */
-.scan-line > span { position: absolute; top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; }
-.scan-divider svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.scan-divider svg polyline { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; stroke-linejoin: miter; }
-.scan-compare.is-stepped .scan-divider { left: 0; right: 0; width: auto; border-left: 0; transform: none; }
-.scan-compare.is-stepped .scan-grip { left: var(--pos); }
+.scan-lines span { position: absolute; display: flex; align-items: center; white-space: nowrap; overflow: visible;
+  font-size: calc(var(--line-h) * var(--scan-ar) * 100cqw * .6); line-height: 1; }
 .js .scan-typed.is-aligned .scan-flow { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html:not(.js) .scan-lines { display: none; }
 html:not(.js) .scan-typed.is-aligned { aspect-ratio: auto; padding: 7% 8%; }
@@ -39,6 +34,8 @@ html:not(.js) .scan-typed.is-aligned { aspect-ratio: auto; padding: 7% 8%; }
 .scan-grip::before { left: 2px; border-right-color: var(--on-citron); }
 .scan-grip::after { right: 2px; border-left-color: var(--on-citron); }
 .scan-compare.is-typed .scan-divider, .scan-compare.is-hand .scan-divider { opacity: 0; }
+.scan-compare.is-animating .scan-hand { transition: clip-path .45s cubic-bezier(.6,0,.2,1); }
+.scan-compare.is-animating .scan-divider { transition: left .45s cubic-bezier(.6,0,.2,1), opacity .2s; }
 .scan-compare.is-dragging .scan-grip { background: var(--citron-hover); }
 
 .scan-compare figcaption { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 18px; margin-top: 12px; font-size: 12px; color: var(--muted); }
@@ -70,6 +67,7 @@ html:not(.js) .scan-divider, html:not(.js) .scan-range, html:not(.js) .scan-mode
   .writing-pager { grid-template-columns: 1fr; }
   .writing-pager a[rel="next"] { justify-self: start; text-align: left; }
 }
+@media (prefers-reduced-motion: reduce) { .scan-compare.is-animating .scan-hand, .scan-compare.is-animating .scan-divider { transition: none; } }
 
 /* Writing desk (/writing/desk/): private, phone-first. */
 .desk { max-width: 980px; padding-block: 32px 96px; }
@@ -125,7 +123,7 @@ html:not(.js) .scan-divider, html:not(.js) .scan-range, html:not(.js) .scan-mode
   .desk-scan img.is-zoomed { width: 200%; max-width: none; }
   .desk-primary { flex: 1 1 auto; }
 }
-.scan-line.is-heading { font-weight: 600; }
+.scan-lines .is-heading { font-weight: 600; }
 .desk textarea[wrap="off"] { white-space: pre; overflow-x: auto; }
 .desk .desk-align { font-size: 13px; color: var(--muted); }
 .desk .desk-align.is-off { color: var(--ink); font-weight: 600; }

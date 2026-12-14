@@ -58,31 +58,12 @@ export function markdown(src) {
 // Lines of a page as they sit on paper: every non-blank line, Markdown markers removed.
 export const pageLines = (src) => src.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
 const lineText = (l) => l.replace(/^#{1,3}\s+|^>\s?|^[-*]\s+(?=\S)/, (m) => (/^[-*]/.test(m) ? '• ' : ''));
-// layout.json holds, for each page, one entry per line: {b: [x0, y0, x1, y1], w: [[x0, x1], ...]}
-// as fractions of the scan, b for the line and w for each word on it. (An entry can also
-// be a bare [x0, y0, x1, y1].) A page whose line count no longer matches falls back to
-// flowing text. A line whose word count changed in review gets word spots estimated
-// from letter counts.
-function alignLine(l, raw) {
-  const entry = Array.isArray(raw) ? { b: raw } : raw || {};
-  const box = entry.b;
-  if (!Array.isArray(box) || box.length !== 4) return null;
-  const text = lineText(l).replace(/\[\[(.*?)\]\]/g, '$1');
-  const words = text.split(/\s+/).filter(Boolean);
-  let spots = Array.isArray(entry.w) && entry.w.length === words.length ? entry.w : null;
-  if (!spots) {
-    const total = words.reduce((n, w) => n + w.length + 1, -1) || 1;
-    const unit = (box[2] - box[0]) / total;
-    let x = box[0];
-    spots = words.map((w) => { const start = x; x += (w.length + 1) * unit; return [start, start + w.length * unit]; });
-  }
-  return { text, heading: /^#{1,3}\s/.test(l), box, words: words.map((w, j) => ({ text: w, x: spots[j] })) };
-}
+// layout.json holds one box per line, [x0, y0, x1, y1] as fractions of the scan.
+// A page whose line count no longer matches its boxes falls back to flowing text.
 export function alignedLines(src, boxes) {
   const lines = pageLines(src);
   if (!Array.isArray(boxes) || boxes.length !== lines.length || !lines.length) return null;
-  const out = lines.map((l, i) => alignLine(l, boxes[i]));
-  return out.every(Boolean) ? out : null;
+  return lines.map((l, i) => ({ text: lineText(l), heading: /^#{1,3}\s/.test(l), box: boxes[i] }));
 }
 const median = (xs) => { const a = [...xs].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
 const plain = (src) => src.replace(/\[\[(.+?)\]\]/g, '$1').replace(/[#>*_[\]()]/g, '').replace(/\s+/g, ' ').trim();
@@ -168,9 +149,8 @@ function postPage(post, prev, next) {
     const pct = (v) => (v * 100).toFixed(2) + '%';
     const typed = lines
       ? `<div class="scan-typed is-aligned" lang="en"><div class="scan-flow">${markdown(texts[i] || '')}</div>
-<div class="scan-lines" aria-hidden="true" style="--line-h:${median(lines.map((l) => l.box[3] - l.box[1])).toFixed(4)}">${lines.map(({ heading, box: [, y0, , y1], words }) =>
-          `<span class="scan-line${heading ? ' is-heading' : ''}" data-y="${y0},${y1}" data-x="${words.map((w) => w.x.join(',')).join(';')}" style="top:${pct(y0)};height:${pct(y1 - y0)}">${words.map((w) =>
-            `<span style="left:${pct(w.x[0])};--ww:${(w.x[1] - w.x[0]).toFixed(4)}">${inline(w.text)}</span>`).join(' ')}</span>`).join('')}</div></div>`
+<div class="scan-lines" aria-hidden="true" style="--line-h:${median(lines.map((l) => l.box[3] - l.box[1])).toFixed(4)}">${lines.map(({ text, heading, box: [x0, y0, x1, y1] }) =>
+          `<span${heading ? ' class="is-heading"' : ''} style="left:${pct(x0)};top:${pct(y0)};width:${pct(x1 - x0)};height:${pct(y1 - y0)}">${inline(text)}</span>`).join('')}</div></div>`
       : `<div class="scan-typed" lang="en">${markdown(texts[i] || '')}</div>`;
     const label = n > 1 ? `Page ${i + 1} of ${n}` : 'The page';
     return `<figure class="scan-compare" data-page="${i + 1}" style="--scan-ratio:${w} / ${h};--scan-ar:${(h / w).toFixed(4)}">
