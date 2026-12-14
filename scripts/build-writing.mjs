@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'writing');
-const SITE = 'https://jamesblair.me';
+const SITE = 'https://www.jamesblair.me';
 const includeDrafts = process.argv.includes('--include-drafts') || process.env.VERCEL_ENV !== 'production';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -78,13 +78,14 @@ function longDate(iso) {
 }
 
 const ARROW = '<svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
-function head({ title, description, canonical, image, extra = '' }) {
+function head({ title, description, canonical, image, noindex = false, extra = '' }) {
   return `<!doctype html><html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="#e8ed62">
-<link rel="canonical" href="${canonical}">
+<link rel="canonical" href="${canonical}">${noindex ? '\n<meta name="robots" content="noindex">' : ''}
+<meta property="og:url" content="${canonical}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="article">
@@ -169,7 +170,7 @@ ${typed}
   ].join('');
   return head({
     title: `${meta.title} | James Blair`, description: desc,
-    canonical: `${SITE}/writing/${slug}/`, image: `${SITE}/writing/${slug}/${meta.pages[0]}`,
+    canonical: `${SITE}/writing/${slug}/`, image: `${SITE}/writing/${slug}/${meta.pages[0]}`, noindex: !!meta.draft,
     extra: '\n<script src="/writing/writing.js?v=20261212" defer></script>',
   }) + `
 <main id="main" class="container writing-post">
@@ -229,6 +230,17 @@ ${items}
 `;
 }
 
+export function sitemap(posts) {
+  const live = posts.filter((p) => !p.meta.draft);
+  const urls = [`  <url><loc>${SITE}/writing/</loc>${live[0] ? `<lastmod>${live[0].meta.date}</lastmod>` : ''}</url>`]
+    .concat(live.map((p) => `  <url><loc>${SITE}/writing/${p.slug}/</loc><lastmod>${p.meta.date}</lastmod></url>`));
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.join('\n')}
+</urlset>
+`;
+}
+
 export function loadPosts() {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((d) => !d.startsWith('_') && !d.startsWith('.') && statSync(join(dir, d)).isDirectory() && existsSync(join(dir, d, 'post.md')))
@@ -246,6 +258,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   posts.forEach((p, i) => writeFileSync(join(dir, p.slug, 'index.html'), postPage(p, posts[i + 1], posts[i - 1])));
   writeFileSync(join(dir, 'index.html'), indexPage(posts));
   writeFileSync(join(dir, 'feed.xml'), feed(posts));
+  writeFileSync(join(dir, 'sitemap.xml'), sitemap(posts));
   writeFileSync(join(dir, 'posts.json'), JSON.stringify(posts.map((p) => ({ slug: p.slug, title: p.meta.title, date: p.meta.date, pages: p.meta.pages, draft: p.meta.draft })), null, 1));
   console.log(`writing: ${posts.length} entr${posts.length === 1 ? 'y' : 'ies'}${includeDrafts ? ' (drafts included)' : ''}`);
 }

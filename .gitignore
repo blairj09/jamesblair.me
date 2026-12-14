@@ -19,5 +19,6 @@ stat-121/reviews/drafts/
 writing/index.html
 writing/*/index.html
 writing/feed.xml
+writing/sitemap.xml
 writing/posts.json
 !writing/desk/index.html
