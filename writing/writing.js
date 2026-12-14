@@ -25,8 +25,7 @@
   function fit(fig) {
     const typed = fig.querySelector('.scan-typed');
     if (typed.classList.contains('is-aligned')) return fitLines(typed);
-    const img = fig.querySelector('.scan-hand img');
-    const target = img.getBoundingClientRect().height;
+    const target = fig.querySelector('.scan-hand').getBoundingClientRect().height;
     if (!target) return;
     const min = 14, max = window.innerWidth < 600 ? 19 : 22;
     let lo = min, hi = max;
@@ -54,32 +53,48 @@
     }
   }
 
+  // Invisible text over the ink: stretch or squeeze each line to its handwritten width,
+  // so a selection covers the words it copies.
+  const range = document.createRange();
+  function fitInk(fig) {
+    for (const span of fig.querySelectorAll('.ink-text span')) {
+      span.style.transform = '';
+      span.style.fontSize = span.clientHeight * 0.85 + 'px';
+      range.selectNodeContents(span);
+      const box = span.clientWidth, text = range.getBoundingClientRect().width;
+      if (box && text) span.style.transform = `scaleX(${box / text})`;
+    }
+  }
+
   for (const fig of figures) {
     const stage = fig.querySelector('.scan-stage');
     const input = fig.querySelector('input[type=range]');
     set(fig, input.value);
     input.addEventListener('input', () => set(fig, input.value));
 
-    // Drag anywhere on the page. touch-action: pan-y keeps vertical scrolling for phones.
+    // Drag the divider. The rest of the page stays free for selecting text.
+    // touch-action: pan-y keeps vertical scrolling for phones.
+    const divider = fig.querySelector('.scan-divider');
     let dragging = false;
     const move = (e) => {
       const r = stage.getBoundingClientRect();
       set(fig, ((e.clientX - r.left) / r.width) * 100);
     };
-    stage.addEventListener('pointerdown', (e) => {
+    divider.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
+      e.preventDefault();
       dragging = true;
-      stage.setPointerCapture(e.pointerId);
+      divider.setPointerCapture(e.pointerId);
       fig.classList.add('is-dragging');
-      move(e);
     });
-    stage.addEventListener('pointermove', (e) => { if (dragging) move(e); });
+    divider.addEventListener('pointermove', (e) => { if (dragging) move(e); });
     const stop = () => { dragging = false; fig.classList.remove('is-dragging'); };
-    stage.addEventListener('pointerup', stop);
-    stage.addEventListener('pointercancel', stop);
+    divider.addEventListener('pointerup', stop);
+    divider.addEventListener('pointercancel', stop);
 
     const img = fig.querySelector('.scan-hand img');
-    if (img.complete) fit(fig); else img.addEventListener('load', () => fit(fig), { once: true });
+    if (!img || img.complete) fit(fig); else img.addEventListener('load', () => fit(fig), { once: true });
+    fitInk(fig);
   }
 
   // One choice for every page.
@@ -92,7 +107,7 @@
   }
 
   let raf = 0;
-  const refit = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => figures.forEach(fit)); };
+  const refit = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => figures.forEach((f) => { fit(f); fitInk(f); })); };
   let width = window.innerWidth;
   addEventListener('resize', () => { if (window.innerWidth !== width) { width = window.innerWidth; refit(); } });
   document.fonts && document.fonts.ready.then(refit);

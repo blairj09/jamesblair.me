@@ -4,14 +4,16 @@
 // Each entry is a folder: writing/<slug>/post.md plus one image per handwritten page.
 // post.md starts with front matter (title, date, pages, optional draft) and holds the
 // typed transcription, one block per page, split by a line that reads <!-- page -->.
-// This script writes writing/<slug>/index.html, writing/index.html, writing/feed.xml
-// and writing/posts.json. Those outputs are generated and gitignored.
+// This script writes writing/<slug>/index.html, writing/index.html, writing/feed.xml,
+// writing/sitemap.xml, writing/posts.json and one page-N.ink.webp per page (the ink
+// lifted off the photo, see writing-ink.mjs). Those outputs are generated and gitignored.
 //
 // Drafts (draft: true) build everywhere except Vercel production.
 // node scripts/build-writing.mjs [--include-drafts]
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { liftInk, cropBox } from './writing-ink.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'writing');
@@ -96,7 +98,7 @@ function head({ title, description, canonical, image, noindex = false, extra = '
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=writing-20261212">
+<link rel="stylesheet" href="/style.css?v=writing-20261214">
 <script src="/theme.js"></script>
 <script src="/script.js?v=bold-carousel-20261023" defer></script>
 <script src="/analytics.js" defer></script>${extra}
@@ -145,8 +147,10 @@ function postPage(post, prev, next) {
   const layoutFile = join(dir, slug, 'layout.json');
   const layout = existsSync(layoutFile) ? JSON.parse(readFileSync(layoutFile, 'utf8')) : { pages: [] };
   const pages = meta.pages.map((img, i) => {
-    const [w, h] = imageSize(join(dir, slug, img));
-    const lines = alignedLines(texts[i] || '', layout.pages?.[i]);
+    const ink = post.inks?.[i];
+    const [w, h] = ink ? [ink.width, ink.height] : imageSize(join(dir, slug, img));
+    const boxes = layout.pages?.[i];
+    const lines = alignedLines(texts[i] || '', ink && Array.isArray(boxes) ? boxes.map((b) => cropBox(b, ink.crop)) : boxes);
     const pct = (v) => (v * 100).toFixed(2) + '%';
     const typed = lines
       ? `<div class="scan-typed is-aligned" lang="en"><div class="scan-flow">${markdown(texts[i] || '')}</div>
@@ -157,7 +161,9 @@ function postPage(post, prev, next) {
     return `<figure class="scan-compare" data-page="${i + 1}" style="--scan-ratio:${w} / ${h};--scan-ar:${(h / w).toFixed(4)}">
 <div class="scan-stage">
 ${typed}
-<div class="scan-hand" aria-hidden="true"><img src="/writing/${slug}/${esc(img)}" width="${w}" height="${h}" alt="" ${i ? 'loading="lazy" ' : ''}decoding="async"></div>
+${ink ? `<div class="scan-hand is-ink" aria-hidden="true"><div class="scan-ink" style="--ink-src:url('/writing/${slug}/${esc(ink.file)}')"></div>${lines ? `<div class="ink-text">${lines.map(({ text, box: [x0, y0, x1, y1] }) =>
+          `<span style="left:${pct(x0)};top:${pct(y0)};width:${pct(x1 - x0)};height:${pct(y1 - y0)}">${esc(text.replace(/\[\[(.+?)\]\]/g, '$1').replace(/\*/g, ''))} </span>`).join('')}</div>` : ''}</div>`
+      : `<div class="scan-hand" aria-hidden="true"><img src="/writing/${slug}/${esc(img)}" width="${w}" height="${h}" alt="" ${i ? 'loading="lazy" ' : ''}decoding="async"></div>`}
 <div class="scan-divider" aria-hidden="true"><span class="scan-grip"></span></div>
 </div>
 <figcaption><span>${label}</span><label class="scan-range"><span class="sr-only">Handwritten or typed, ${label.toLowerCase()}</span><input type="range" min="0" max="100" step="1" value="50" aria-valuetext="Half handwritten, half typed"></label><a href="/writing/${slug}/${esc(img)}">Full scan</a></figcaption>
@@ -171,7 +177,7 @@ ${typed}
   return head({
     title: `${meta.title} | James Blair`, description: desc,
     canonical: `${SITE}/writing/${slug}/`, image: `${SITE}/writing/${slug}/${meta.pages[0]}`, noindex: !!meta.draft,
-    extra: '\n<script src="/writing/writing.js?v=20261212" defer></script>',
+    extra: '\n<script src="/writing/writing.js?v=20261214" defer></script>',
   }) + `
 <main id="main" class="container writing-post">
 <article>
@@ -191,7 +197,7 @@ ${pages}
 }
 
 function indexPage(posts) {
-  const rows = posts.map((p) => `<a class="work-row thumb-row writing-row" href="/writing/${p.slug}/"><img class="row-thumb" src="/writing/${p.slug}/${esc(p.meta.pages[0])}" alt="" loading="lazy" decoding="async">
+  const rows = posts.map((p) => `<a class="work-row thumb-row writing-row" href="/writing/${p.slug}/">${p.inks?.[0] ? `<span class="row-thumb ink-thumb" style="--ink-src:url('/writing/${p.slug}/${esc(p.inks[0].file)}')"></span>` : `<img class="row-thumb" src="/writing/${p.slug}/${esc(p.meta.pages[0])}" alt="" loading="lazy" decoding="async">`}
 <div>
 <span class="row-meta"><time datetime="${p.meta.date}">${longDate(p.meta.date)}</time> · ${p.meta.pages.length} ${p.meta.pages.length === 1 ? 'page' : 'pages'}${p.meta.draft ? ' · Draft' : ''}</span>
 <h3>${esc(p.meta.title)}</h3>
@@ -253,8 +259,24 @@ export function loadPosts() {
     .sort((a, b) => (b.meta.date + b.slug).localeCompare(a.meta.date + a.slug));
 }
 
+// Lift the ink off every page. A page that fails keeps its photo.
+export async function addInk(post) {
+  post.inks = [];
+  for (const img of post.meta.pages) {
+    const file = img.replace(/\.\w+$/, '') + '.ink.webp';
+    try {
+      post.inks.push({ file, ...(await liftInk(join(dir, post.slug, img), join(dir, post.slug, file))) });
+    } catch (e) {
+      console.warn(`writing/${post.slug}/${img}: kept the photo (${e.message})`);
+      post.inks.push(null);
+    }
+  }
+  return post;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const posts = loadPosts().filter((p) => includeDrafts || !p.meta.draft);
+  for (const p of posts) await addInk(p);
   posts.forEach((p, i) => writeFileSync(join(dir, p.slug, 'index.html'), postPage(p, posts[i + 1], posts[i - 1])));
   writeFileSync(join(dir, 'index.html'), indexPage(posts));
   writeFileSync(join(dir, 'feed.xml'), feed(posts));
