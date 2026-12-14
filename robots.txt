@@ -5,6 +5,7 @@ Allow: /
 Sitemap: https://jamesblair.me/sitemap.xml
 
 # Block access to service worker and other system files
+Disallow: /admin/
 Disallow: /sw.js
 Disallow: /.DS_Store
 

@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/classroom.css?v=bold-20261023">
   <link rel="stylesheet" href="./admin.css?v=20261211-style">
-  <script src="./admin.js?v=20261211-style" defer></script>
+  <script src="./admin.js?v=20261213-passkey" defer></script>
 </head>
 <body class="classroom polls-app">
   <header class="site-header">
@@ -27,11 +27,8 @@
     <section id="signin-view" class="panel signin" hidden>
       <span class="section-label">Instructor only</span>
       <h1>Poll admin</h1>
-      <form id="signin-form">
-        <label for="admin-key">Admin key</label>
-        <input id="admin-key" type="password" autocomplete="current-password" required>
-        <button type="submit">Sign in</button>
-      </form>
+      <p>Sign in once with your passkey and every admin tool on the site opens.</p>
+      <a class="button" id="signin-link" href="/admin/?next=/stat-121/polls/admin/">Sign in</a>
     </section>
 
     <section id="dashboard" hidden>
