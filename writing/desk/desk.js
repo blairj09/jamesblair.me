@@ -261,15 +261,10 @@ async function editEntry(p) {
   save(); renderReview(); show('review'); scrollTo(0, 0);
 }
 
-$('signin-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try { await api('signin', { key: $('key').value }); $('key').value = ''; status(''); boot(); } catch (err) { status(err.message); }
-});
-
 async function boot() {
   let session;
   try { session = await api('session'); } catch (e) { status(e.message); return; }
-  if (!session.signedIn) { show('signin'); $('key').focus(); return; }
+  if (!session.signedIn) { show('signin'); return; }
   const missing = [!session.ready.transcribe && 'transcription (ANTHROPIC_API_KEY)', !session.ready.publish && 'publishing (WRITING_GITHUB_TOKEN)'].filter(Boolean);
   if (missing.length) status(`Not set up yet: ${missing.join(' and ')}.`);
   const draft = await load();

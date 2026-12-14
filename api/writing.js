@@ -1,35 +1,20 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
+import { isSiteAdmin } from './_admin-auth.js';
 
 // The Writing desk (/writing/desk/). James signs in, sends photos of handwritten pages,
 // gets a transcription back to review, and publishes. Publishing commits the scans and
 // writing/<slug>/post.md to GitHub, and the Vercel deploy that follows builds the pages.
 //
 // Environment:
-//   WRITING_ADMIN_KEY (or POLL_ADMIN_KEY)  password for the desk
+// Sign-in is the shared /admin/ session (passkey or ADMIN_KEY), see api/_admin-auth.js.
 //   ANTHROPIC_API_KEY                      transcription
 //   WRITING_GITHUB_TOKEN                   fine-grained token, Contents read and write on this repo
 //   WRITING_REPO (optional)                defaults to blairj09/jamesblair.me
 // Production commits go to main. Preview deploys commit to their own branch, so testing
 // a change never publishes to the live site.
 
-const cookieName = '__Host-writing-desk';
-const sessionLifetime = 30 * 24 * 60 * 60;
 const MODEL = 'claude-opus-5-5';
 const MAX_PAGES = 12;
-const hash = (v) => createHash('sha256').update(v).digest('hex');
-const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length < 512 &&
-  timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
-const sign = (v, secret) => createHmac('sha256', secret).update('writing-desk\0' + v).digest('base64url');
-
-export function isSignedIn(req, secret) {
-  if (!secret) return false;
-  const pair = (req.headers.cookie || '').split(';').map((p) => p.trim()).find((p) => p.startsWith(cookieName + '='));
-  if (!pair) return false;
-  const [label, expires, signature, extra] = pair.slice(cookieName.length + 1).split('.');
-  return extra === undefined && label === 'desk' && /^\d{10}$/.test(expires || '') &&
-    Number(expires) > Math.floor(Date.now() / 1000) && same(signature, sign('desk.' + expires, secret));
-}
 
 export const slugify = (title) => String(title).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'entry';
@@ -190,13 +175,11 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   const fail = (status, error) => res.status(status).json({ error });
-  const secret = process.env.WRITING_ADMIN_KEY || process.env.POLL_ADMIN_KEY;
-  if (!secret) return fail(503, 'The writing desk is not configured. Set WRITING_ADMIN_KEY in Vercel.');
   const action = req.query?.action;
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
 
   if (req.method === 'GET' && action === 'session') {
-    return res.status(200).json({ signedIn: isSignedIn(req, secret), branch: targetBranch(),
+    return res.status(200).json({ signedIn: isSiteAdmin(req), branch: targetBranch(),
       ready: { transcribe: Boolean(process.env.ANTHROPIC_API_KEY), publish: Boolean(process.env.WRITING_GITHUB_TOKEN) } });
   }
   if (req.method !== 'POST') return fail(405, 'Method not allowed.');
@@ -205,16 +188,7 @@ export default async function handler(req, res) {
   try { originHost = new URL(req.headers.origin || '').host; } catch {}
   if (!originHost || originHost !== req.headers.host) return fail(403, 'Open the desk on jamesblair.me.');
 
-  if (action === 'signin') {
-    if (!same(typeof body.key === 'string' ? body.key.trim() : '', secret)) {
-      await new Promise((r) => setTimeout(r, 600));
-      return fail(401, 'That key is not correct.');
-    }
-    const expires = String(Math.floor(Date.now() / 1000) + sessionLifetime);
-    res.setHeader('Set-Cookie', `${cookieName}=desk.${expires}.${sign('desk.' + expires, secret)}; Path=/; Max-Age=${sessionLifetime}; Secure; HttpOnly; SameSite=Strict`);
-    return res.status(200).json({ signedIn: true });
-  }
-  if (!isSignedIn(req, secret)) return fail(401, 'Sign in first.');
+  if (!isSiteAdmin(req)) return fail(401, 'Sign in first.');
 
   try {
     if (action === 'transcribe') {
