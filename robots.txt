@@ -1,17 +1,10 @@
 User-agent: *
 Allow: /
 
-# Sitemap
-Sitemap: https://jamesblair.me/sitemap.xml
+# API endpoints return data, not pages.
+Disallow: /api/
 
-# Block access to service worker and other system files
-Disallow: /admin/
-Disallow: /sw.js
-Disallow: /.DS_Store
+# Private pages (/admin/, poll admin, the writing desk) are not blocked here on
+# purpose. They send "noindex", and Google has to be able to fetch them to see it.
 
-# Allow all images
-Allow: /images/
-
-# Allow CSS and JS
-Allow: /*.css
-Allow: /*.js
+Sitemap: https://www.jamesblair.me/sitemap.xml

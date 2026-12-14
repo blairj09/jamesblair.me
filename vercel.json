@@ -32,6 +32,12 @@
       "source": "/tools/",
       "destination": "/projects/",
       "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "jamesblair-me.vercel.app" }],
+      "destination": "https://www.jamesblair.me/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -86,6 +92,22 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-cache" }
       ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/stat-121/polls/(admin|room)(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/writing/desk(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/stat-121/(spiritual-thoughts-all|reviews|fall-2026/exam-1)(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
       "source": "/sw.js",
