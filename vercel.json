@@ -5,6 +5,9 @@
   "functions": {
     "api/chat.js": {
       "includeFiles": "llms.txt"
+    },
+    "api/writing.js": {
+      "maxDuration": 300
     }
   },
   "redirects": [

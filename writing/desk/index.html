@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Writing desk | James Blair</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#e8ed62">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Desk">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=writing-20261212">
+<script src="/theme.js"></script>
+<script type="module" src="/writing/desk/desk.js?v=20261212"></script>
+</head><body class="desk-body"><a class="skip-link" href="#main">Skip to content</a>
+<header class="header">
+<nav class="nav-container" aria-label="Main navigation"><a class="wordmark" href="/writing/" aria-label="Writing"><span class="wordmark-mark" aria-hidden="true"></span><span class="wordmark-text"><span class="wordmark-name">Writing desk.</span></span></a>
+<div class="nav-right"><button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button></div>
+</nav>
+</header>
+<main id="main" class="container desk">
+<p class="desk-status" id="status" role="status" aria-live="polite"></p>
+
+<section id="signin" class="desk-panel" hidden>
+<h1>Sign in</h1>
+<p>The desk uses the site admin sign-in.</p>
+<a class="desk-primary" href="/admin/?next=/writing/desk/">Sign in</a>
+</section>
+
+<section id="start" class="desk-panel" hidden>
+<h1>Today’s pages.</h1>
+<p class="desk-lede">Add photos or a scanned PDF of the pages, in order. Then read the transcription, fix what it got wrong, and publish.</p>
+<label class="desk-drop" id="drop">
+<input id="files" type="file" accept="image/*,application/pdf" multiple>
+<span class="desk-drop-title">Add pages</span>
+<span class="desk-drop-hint">Take photos, pick from your library, or choose a PDF</span>
+</label>
+<ol class="desk-thumbs" id="thumbs" aria-label="Pages"></ol>
+<div class="desk-row" id="start-actions" hidden>
+<label class="desk-field">Date <input id="date" type="date" required></label>
+<button class="desk-primary" id="transcribe" type="button">Transcribe</button>
+<button class="desk-quiet" id="skip" type="button">Type it myself</button>
+</div>
+</section>
+
+<section id="review" class="desk-panel" hidden>
+<h1 id="review-title">Check the transcription.</h1>
+<p class="desk-lede" id="review-lede">Each line of text matches a line on the page. Words in [[double brackets]] were hard to read. Tap one to jump to it and fix it. Change words freely, but keep the line breaks so the typed page lines up with your handwriting.</p>
+<div class="desk-row desk-meta">
+<label class="desk-field desk-grow">Title <input id="title" type="text" maxlength="140" required></label>
+<label class="desk-field">Date <input id="review-date" type="date" required></label>
+</div>
+<div id="pages"></div>
+<div class="desk-row desk-publish">
+<p class="desk-warning" id="warning" hidden></p>
+<button class="desk-primary" id="publish" type="button">Publish</button>
+<button class="desk-quiet" id="discard" type="button">Start over</button>
+</div>
+</section>
+
+<section id="done" class="desk-panel" hidden>
+<h1>Published.</h1>
+<p class="desk-lede" id="done-text"></p>
+<div class="desk-row"><a class="text-link" id="done-link" href="/writing/">Open the entry</a><button class="desk-quiet" id="again" type="button">Write another</button></div>
+</section>
+
+<section id="entries" class="desk-panel desk-entries" hidden>
+<h2>Fix an earlier entry</h2>
+<ul id="entry-list"></ul>
+</section>
+</main>
+</body></html>

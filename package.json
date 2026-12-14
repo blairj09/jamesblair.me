@@ -6,15 +6,17 @@
     "test:polls": "node --test tests/polls/api.test.mjs tests/polls/leaderboard.test.mjs tests/polls/presenter.test.mjs tests/polls/review-deck.test.mjs tests/polls/text.test.mjs",
     "test:admin": "node --test tests/admin/api.test.mjs",
     "test:nanas-garden": "node --test tests/nanas-garden/api.test.mjs",
-    "build:css": "cat css/base.css css/components.css css/layout.css css/chat.css css/responsive.css css/ink.css > style.css",
+    "build:css": "cat css/base.css css/components.css css/layout.css css/chat.css css/responsive.css css/ink.css css/writing.css > style.css",
     "watch:css": "npm run build:css && echo 'CSS built successfully'",
     "serve": "python3 -m http.server 8000",
     "build:sitemap": "node scripts/sitemap.mjs",
     "check:seo": "node scripts/sitemap.mjs --check",
     "build:brand": "node scripts/build-brand.mjs",
     "check:brand": "node scripts/check-brand.mjs",
-    "build": "npm run check:brand && npm run build:css",
-    "deploy": "vercel --prod"
+    "build": "npm run build:writing && npm run check:brand && npm run build:css",
+    "deploy": "vercel --prod",
+    "build:writing": "node scripts/build-writing.mjs",
+    "test:writing": "node --test tests/writing/*.test.mjs"
   },
   "keywords": [
     "personal-website",
@@ -29,6 +31,7 @@
     "vercel": "^32.0.0"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@simplewebauthn/server": "^14.2.0"
   }
 }

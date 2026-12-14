@@ -8,3 +8,4 @@ Disallow: /api/
 # purpose. They send "noindex", and Google has to be able to fetch them to see it.
 
 Sitemap: https://www.jamesblair.me/sitemap.xml
+Sitemap: https://www.jamesblair.me/writing/sitemap.xml
