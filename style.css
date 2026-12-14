@@ -299,7 +299,7 @@ body { position: relative; }
 .scan-modes button:focus-visible { outline: var(--stroke-focus, 2px) solid var(--focus); outline-offset: var(--focus-offset, 5px); }
 
 .scan-compare { --pos: 50%; margin: 0 0 48px; }
-.scan-stage { position: relative; display: grid; border: 1px solid var(--line); background: var(--card); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.scan-stage { position: relative; display: grid; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
 .scan-typed { grid-area: 1 / 1; min-height: 0; aspect-ratio: var(--scan-ratio); padding: 7% 8%; font-size: 18px; line-height: 1.55; color: var(--ink); background: var(--card); user-select: text; -webkit-user-select: text; }
 .js .scan-typed { aspect-ratio: auto; }
 .scan-typed > * + * { margin-top: .8em; }
@@ -316,7 +316,17 @@ html:not(.js) .scan-typed.is-aligned { aspect-ratio: auto; padding: 7% 8%; }
 .scan-typed ul, .scan-typed ol { padding-left: 1.3em; }
 .scan-hand { position: absolute; inset: 0; background: var(--paper); clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
 .scan-hand img { display: block; width: 100%; height: auto; pointer-events: none; }
-.scan-divider { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 0; border-left: 2px solid var(--ink); transform: translateX(-1px); pointer-events: none; }
+/* Ink lifted off the photo (scripts/writing-ink.mjs), painted in the text colour so it
+   follows the theme. Invisible text sits on each handwritten line for selecting and copying. */
+.scan-hand.is-ink { background: var(--card); }
+.scan-ink { aspect-ratio: var(--scan-ratio); background: var(--ink); -webkit-mask: var(--ink-src) 0 0 / 100% 100% no-repeat; mask: var(--ink-src) 0 0 / 100% 100% no-repeat; }
+.ink-text span { position: absolute; white-space: pre; color: transparent; line-height: 1; transform-origin: 0 50%;
+  font-size: calc(var(--line-h, .03) * var(--scan-ar) * 100cqw * .8); display: flex; align-items: center; cursor: text; }
+.ink-text span::selection { color: transparent; background: color-mix(in srgb, var(--citron) 55%, transparent); }
+.scan-compare.is-typed .scan-hand { visibility: hidden; }
+.scan-divider { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 0; border-left: 2px solid var(--ink); transform: translateX(-1px); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+/* A wider strip to grab than the line itself. The rest of the page is for selecting text. */
+.scan-divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -22px; width: 44px; }
 .scan-grip { position: absolute; top: 50%; left: -1px; width: 32px; height: 32px; transform: translate(-50%, -50%); background: var(--citron); border: 2px solid var(--ink); }
 .scan-grip::before, .scan-grip::after { content: ""; position: absolute; top: 50%; width: 0; height: 0; border: 5px solid transparent; transform: translateY(-50%); }
 .scan-grip::before { left: 2px; border-right-color: var(--on-citron); }
@@ -334,6 +344,7 @@ html:not(.js) .scan-typed.is-aligned { aspect-ratio: auto; padding: 7% 8%; }
 /* Without JavaScript the slider does nothing, so show the scan and the text in turn. */
 html:not(.js) .scan-stage { display: block; cursor: auto; }
 html:not(.js) .scan-hand { position: static; clip-path: none; }
+html:not(.js) .ink-text { display: none; }
 html:not(.js) .scan-divider, html:not(.js) .scan-range, html:not(.js) .scan-modes { display: none; }
 
 .writing-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border-top: 1px solid var(--line); padding-top: 24px; }
@@ -342,6 +353,7 @@ html:not(.js) .scan-divider, html:not(.js) .scan-range, html:not(.js) .scan-mode
 .writing-pager span { display: grid; gap: 4px; color: var(--muted); }
 .writing-pager b { color: var(--ink); font-weight: 600; font-size: 15px; }
 .writing-row .row-thumb { aspect-ratio: 4 / 3; object-position: top; }
+.writing-row .ink-thumb { display: block; background: var(--ink); -webkit-mask: var(--ink-src) 0 0 / 100% auto no-repeat; mask: var(--ink-src) 0 0 / 100% auto no-repeat; }
 .writing-empty { padding: 30px 0; color: var(--muted); }
 
 @media (max-width: 600px) {
