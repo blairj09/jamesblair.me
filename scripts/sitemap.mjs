@@ -19,6 +19,10 @@ const SKIP_DIRS = new Set(['node_modules', 'mockups', 'scripts', 'tests', 'api',
 // Tools served from their own Vercel apps through rewrites in vercel.json.
 const PROXIED = ['/tools/tool-tracer/', '/tools/health-tracker/', '/tools/sticker-holder/'];
 
+// Sections whose pages are generated at build time and listed in their own
+// sitemap (named in robots.txt). Their tags are still checked when built.
+const OWN_SITEMAP = ['/writing/'];
+
 function findPages(dir = root) {
   const pages = [];
   for (const name of readdirSync(dir)) {
@@ -71,7 +75,7 @@ export function collect() {
 
 function render(pages) {
   const entries = [
-    ...pages.filter((p) => !p.noindex).map((p) => ({ loc: ORIGIN + p.path, lastmod: lastmod(join(root, p.file)) })),
+    ...pages.filter((p) => !p.noindex && !OWN_SITEMAP.some((s) => p.path.startsWith(s))).map((p) => ({ loc: ORIGIN + p.path, lastmod: lastmod(join(root, p.file)) })),
     ...PROXIED.map((path) => ({ loc: ORIGIN + path })),
   ];
   const urls = entries
