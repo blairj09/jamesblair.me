@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin | James Blair</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#e8ed62">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=admin-20261213">
+<link rel="stylesheet" href="/admin/admin.css?v=20261213">
+<script src="/theme.js"></script>
+<script type="module" src="/admin/admin.js?v=20261213"></script>
+</head><body class="admin-body"><a class="skip-link" href="#main">Skip to content</a>
+<header class="header">
+<nav class="nav-container" aria-label="Main navigation"><a class="wordmark" href="/" aria-label="James Blair, home"><span class="wordmark-mark" aria-hidden="true"></span><span class="wordmark-text"><span class="wordmark-name">Admin.</span></span></a>
+<div class="nav-right"><button class="admin-quiet" id="signout" type="button" hidden>Sign out</button><button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg></button></div>
+</nav>
+</header>
+<main id="main" class="container admin">
+<p class="admin-status" id="status" role="status" aria-live="polite"></p>
+
+<section id="signin" class="admin-panel admin-signin" hidden>
+<h1>Sign in.</h1>
+<p class="admin-lede">One sign-in for every private tool on the site.</p>
+<button class="admin-primary" id="passkey-signin" type="button">Sign in with a passkey</button>
+<details class="admin-fallback" id="fallback">
+<summary>Use the admin key instead</summary>
+<form id="key-form" class="admin-form">
+<label for="key">Admin key</label>
+<input id="key" name="key" type="password" autocomplete="current-password" required>
+<button class="admin-secondary" type="submit">Sign in with key</button>
+<p class="admin-note">For a new device, or if a passkey is lost. A key sign-in lasts 12 hours. A passkey sign-in lasts 14 days.</p>
+</form>
+</details>
+</section>
+
+<section id="home" class="admin-panel" hidden>
+<h1>Admin.</h1>
+<p class="admin-lede" id="session-line"></p>
+
+<div class="admin-nudge" id="nudge" hidden>
+<p><strong>Add a passkey on this device.</strong> Next time it is a fingerprint or face check instead of the key.</p>
+<button class="admin-primary" id="nudge-add" type="button">Add a passkey</button>
+</div>
+
+<h2>Tools</h2>
+<ul class="admin-tools">
+<li><a class="admin-tool" href="/stat-121/polls/admin/"><span class="admin-tool-name">Class polls</span><span class="admin-tool-note">STAT 121 live polls, rooms, and leaderboards</span></a></li>
+<li><a class="admin-tool" href="/writing/desk/"><span class="admin-tool-name">Writing desk</span><span class="admin-tool-note">Scan, transcribe, and publish handwritten pages</span></a></li>
+</ul>
+
+<div class="admin-section-head"><h2>Passkeys</h2><button class="admin-secondary" id="add-passkey" type="button">Add a passkey</button></div>
+<p class="admin-note">Passkeys that sync (iCloud Keychain, Google Password Manager, 1Password) work on your other devices too. The admin key keeps working as a way back in.</p>
+<ul class="admin-list" id="passkeys"></ul>
+
+<h2>Recent sign-ins</h2>
+<ul class="admin-list admin-history" id="history"></ul>
+</section>
+</main>
+</body></html>

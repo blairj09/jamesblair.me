@@ -26,7 +26,7 @@ async function call(action, body) {
     method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && action !== 'signin') { showSignin(); throw new Error('Please sign in again.'); }
+  if (response.status === 401) { showSignin(); throw new Error('Please sign in again.'); }
   if (!response.ok) throw new Error(data.error || 'Request failed.');
   return data;
 }
@@ -185,22 +185,6 @@ function showDashboard() {
   refresh();
 }
 
-$('#signin-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const button = event.target.querySelector('button');
-  button.disabled = true;
-  try {
-    await call('signin', { key: $('#admin-key').value });
-    $('#admin-key').value = '';
-    say('');
-    showDashboard();
-  } catch (error) {
-    say(error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
-
 $('#signout').addEventListener('click', async () => {
   await call('signout', {}).catch(() => {});
   showSignin();
@@ -255,4 +239,6 @@ $('#room-form').addEventListener('submit', async (event) => {
   }
 });
 
-call('session').then(({ signedIn }) => (signedIn ? showDashboard() : showSignin())).catch(() => showSignin());
+// Signed out on arrival: go straight to the shared admin sign-in.
+call('session').then(({ signedIn }) => (signedIn ? showDashboard() : location.replace($('#signin-link').href)))
+  .catch(() => showSignin());
