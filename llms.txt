@@ -70,11 +70,11 @@ James uses and enjoys a variety of modern tools that enhance his productivity an
 
 ## Project Portfolio
 
-- All projects: https://jamesblair.me/projects/
+- All projects: https://www.jamesblair.me/projects/
 - Apps: Lactic (https://lactic.fit), an open-source training platform for cyclists
 - Websites: Landform Labs, Bear 4 Heisman, and Caffein8d
 - Tools: Health Tracker, ToolTrace, and Hex Sticker Holder
-- Teaching resources are separate: https://jamesblair.me/stat-121/
+- Teaching resources are separate: https://www.jamesblair.me/stat-121/
 
 ## Current Projects & Interests
 
@@ -156,9 +156,9 @@ James uses and enjoys a variety of modern tools that enhance his productivity an
 - **Email:** james@jamesblair.me (primary contact method)
 - **LinkedIn:** https://www.linkedin.com/in/blairjm
 - **GitHub:** https://github.com/blairj09
-- **Talks:** https://jamesblair.me/talks/ (recent talks, built as web pages)
+- **Talks:** https://www.jamesblair.me/talks/ (recent talks, built as web pages)
 - **GitHub Talks:** https://github.com/blairj09-talks
-- **Website:** https://jamesblair.me
+- **Website:** https://www.jamesblair.me
 - **Location:** Eagle Mountain, Utah, United States
 
 ## Professional Values
