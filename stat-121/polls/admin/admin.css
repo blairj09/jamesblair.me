@@ -61,4 +61,5 @@
 .classroom .pill.live { background: #353a22; color: #fff; }
 .classroom .actions .danger, .classroom .leaderboard li .danger { background: var(--card); color: #a3261b; border-color: #efc4bf; }
 .classroom .actions .danger:hover:not(:disabled), .classroom .leaderboard li .danger:hover:not(:disabled) { background: #fbecea; }
-.classroom .actions a { color: #4f541d; }
+/* Plain links only: an <a class="button"> keeps the button's white text. */
+.classroom .actions a:not(.button) { color: #4f541d; }

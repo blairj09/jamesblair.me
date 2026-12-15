@@ -513,14 +513,15 @@ html {
     border-left: 3px solid #ef4444;
 }
 
+/* Darker fills so the white label passes WCAG AA (5.5:1 and 6.5:1). */
 .tab-btn.probability-method.active {
-    background-color: #10b981;
-    border-color: #059669;
+    background-color: #047857;
+    border-color: #065f46;
 }
 
 .tab-btn.nonprobability-method.active {
-    background-color: #ef4444;
-    border-color: #dc2626;
+    background-color: #b91c1c;
+    border-color: #991b1b;
 }
 
 /* Method Content */
