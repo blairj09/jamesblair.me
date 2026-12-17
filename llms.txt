@@ -196,6 +196,6 @@ This context is maintained to enable AI tools to understand context about James.
 
 ## orNAMEnt
 
-**orNAMEnt** turns a handwritten name or a simple drawing into a 3D-printed ornament. People take or upload a photo, or draw on the page, and the lines print in clear plastic so tree lights shine through. Ornaments can be ordered and shipped by Landform Labs, or the files can be downloaded and printed at home for free.
+**orNAMEnt** turns a handwritten name, a simple drawing, or a painted handprint into a 3D-printed ornament. People take or upload a photo, or draw on the page, and the lines print in clear plastic so tree lights shine through. Ornaments can be ordered and shipped by Landform Labs, or the files can be downloaded and printed at home for free.
 
 - Website: https://ornament.ink
