@@ -72,7 +72,7 @@ James uses and enjoys a variety of modern tools that enhance his productivity an
 
 - All projects: https://www.jamesblair.me/projects/
 - Apps: Lactic (https://lactic.fit), an open-source training platform for cyclists
-- Websites: Landform Labs, Bear 4 Heisman, and Caffein8d
+- Websites: Landform Labs, orNAMEnt, Bear 4 Heisman, and Caffein8d
 - Tools: Health Tracker, ToolTrace, and Hex Sticker Holder
 - Teaching resources are separate: https://www.jamesblair.me/stat-121/
 
@@ -193,3 +193,9 @@ This context is maintained to enable AI tools to understand context about James.
 **Caffein8d** is a caffeine tracker for developers that James builds and maintains. Users can log caffeine intake, explore estimated caffeine levels over time, and share live status through embeddable badges.
 
 - Website: https://caffein8d.dev/
+
+## orNAMEnt
+
+**orNAMEnt** turns a handwritten name, a simple drawing, or a painted handprint into a 3D-printed ornament. People take or upload a photo, or draw on the page, and the lines print in clear plastic so tree lights shine through. Ornaments can be ordered and shipped by Landform Labs, or the files can be downloaded and printed at home for free.
+
+- Website: https://ornament.ink
