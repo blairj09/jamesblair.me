@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { clientIp, redis, storageReady } from './_redis.js';
 
 // One admin session for every private tool on the site (poll admin, writing
 // desk, and whatever comes next). /api/admin signs people in with a passkey,
@@ -49,3 +50,40 @@ export function sessionCookie(method) {
 
 export const clearSessionCookie = () => `${cookieName}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`;
 
+
+// Wrong admin keys from one address, counted across every route that takes the key
+// (the /admin/ sign-in and the instructor headers used by scripts/live-deck.mjs).
+// Ten in 15 minutes pauses key checks from that address.
+const failLimit = 10;
+const failWindow = 15 * 60;
+const failKey = (req) => 'site:admin:fails:' + clientIp(req);
+
+export async function keyLockedOut(req) {
+  if (!storageReady()) return false;
+  try {
+    return Number(await redis(['GET', failKey(req)]) || 0) >= failLimit;
+  } catch {
+    return false;
+  }
+}
+
+export async function noteKeyFailure(req) {
+  if (!storageReady()) return;
+  try {
+    if (Number(await redis(['INCR', failKey(req)])) === 1) await redis(['EXPIRE', failKey(req), failWindow]);
+  } catch {}
+}
+
+// The keys an instructor script may send: the site admin key, and POLL_ADMIN_KEY
+// while older shells still export that name.
+export const instructorKeys = () => [...new Set([adminKey(), process.env.POLL_ADMIN_KEY || ''])].filter(Boolean);
+
+// 'ok', 'wrong' or 'locked'. A wrong key is counted and answered a little slowly.
+export async function checkKey(req, provided, accepted = [adminKey()]) {
+  if (await keyLockedOut(req)) return 'locked';
+  const value = typeof provided === 'string' ? provided.trim() : '';
+  if (value && accepted.some((k) => k && same(value, k))) return 'ok';
+  await noteKeyFailure(req);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  return 'wrong';
+}

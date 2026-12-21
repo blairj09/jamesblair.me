@@ -16,13 +16,16 @@ class ClaudeChat {
     }
 
     // Session management methods
+    // The server issues the session ID with its first answer and keeps the
+    // conversation itself. Until then there is none.
     getOrCreateSessionId() {
-        let sessionId = sessionStorage.getItem('claude-chat-session-id');
-        if (!sessionId) {
-            sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
-            sessionStorage.setItem('claude-chat-session-id', sessionId);
-        }
-        return sessionId;
+        return sessionStorage.getItem('claude-chat-session-id') || null;
+    }
+
+    rememberSessionId(sessionId) {
+        if (typeof sessionId !== 'string' || !sessionId) return;
+        this.sessionId = sessionId;
+        sessionStorage.setItem('claude-chat-session-id', sessionId);
     }
 
     getSessionMessageCount() {
@@ -143,14 +146,14 @@ class ClaudeChat {
                 },
                 body: JSON.stringify({
                     message: message,
-                    conversationHistory: this.conversationHistory.slice(-10), // Last 10 messages for context
                     sessionId: this.sessionId
                 })
             });
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({ error: 'Network error' }));
-                if (response.status === 429 && /session.*limit/i.test(errorData.error || '')) {
+                this.rememberSessionId(errorData.sessionId);
+                if (response.status === 429 && errorData.code === 'SESSION_LIMIT') {
                     this.messageCount = this.maxMessages;
                     sessionStorage.setItem('claude-chat-message-count', this.messageCount.toString());
                 }
@@ -162,6 +165,7 @@ class ClaudeChat {
             if (!data.message) {
                 throw new Error('Invalid response format');
             }
+            this.rememberSessionId(data.sessionId);
 
             // Add AI response to chat
             this.addMessage('assistant', data.message);
@@ -405,8 +409,8 @@ class ClaudeChat {
             errorMessage = 'This browser session has reached its message limit. For a direct conversation, email James.';
         } else if (error.message.includes('temporarily unavailable')) {
             errorMessage = 'The AI service is temporarily unavailable. Please try again in a few moments.';
-        } else if (error.message.includes('about James Blair')) {
-            errorMessage = error.message; // Use the specific content filtering message
+        } else if (error.message.includes('james@jamesblair.me')) {
+            errorMessage = error.message; // Hourly, daily and offline notices from the server
         } else if (error.message.includes('network') || error.message.includes('connection')) {
             errorMessage = 'Please check your internet connection and try again.';
         } else if (error.message.includes('timeout')) {

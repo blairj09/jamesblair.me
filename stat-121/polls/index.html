@@ -8,11 +8,11 @@
   <title>Live Class Polls | STAT 121</title>
   <link rel="canonical" href="https://www.jamesblair.me/stat-121/polls/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="./polls.css?v=20261211-bars">
+  <link rel="stylesheet" href="./polls.css?v=20261221-signin">
   <script src="./vendor/qrcode.js" defer></script>
   <script src="./cloud.js?v=20261211-bars" defer></script>
   <script src="./answers.js?v=20261211-bars" defer></script>
-  <script src="./polls.js?v=20261211-bars" defer></script>
+  <script src="./polls.js?v=20261221-signin" defer></script>
     <script defer src="/analytics.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
         <h1>What does the<br>class think?</h1>
         <p class="subtitle">A quick question. Every voice. A new way to see the data.</p>
       </div>
-      <div class="landing-grid">
+      <div class="landing-grid solo" id="landing-grid">
         <section class="panel join-panel">
           <span class="section-label">For students</span>
           <h2>Join a class poll</h2>
@@ -44,7 +44,7 @@
           <div class="mini-chart" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <p class="small">Responses are anonymous. One response per browser.</p>
         </section>
-        <section class="panel">
+        <section class="panel" id="instructor-panel" hidden>
           <span class="section-label">For the instructor</span>
           <h2>Ask the room</h2>
           <form id="create-form">
@@ -55,13 +55,12 @@
               <legend>Answer choices</legend>
             </fieldset>
             <button id="add-answer" class="text-button" type="button">+ Add answer</button>
-            <label for="admin-key">Instructor key</label>
-            <input id="admin-key" type="password" required autocomplete="off" placeholder="Enter your instructor key">
-            <p class="small">Only you can create polls. Results stay hidden until you reveal them.</p>
+            <p class="small">Results stay hidden until you reveal them.</p>
             <button id="create-button" type="submit">Create poll <span aria-hidden="true">→</span></button>
           </form>
         </section>
       </div>
+      <p class="small instructor-link" id="instructor-link"><a href="/admin/?next=/stat-121/polls/">Instructor sign-in</a></p>
       <section id="recent" class="recent" hidden>
         <h2>Your recent polls</h2>
         <p class="small">Instructor access is saved in this browser for seven days.</p>

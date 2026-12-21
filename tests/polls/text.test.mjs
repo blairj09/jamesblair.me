@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import polls from '../../api/polls.js';
 import rooms from '../../api/poll-room.js';
 import adminApi from '../../api/poll-admin.js';
+import siteAdmin from '../../api/admin.js';
 import { cleanAnswer } from '../../api/_text-answers.js';
 import { readDeck } from '../../scripts/live-deck.mjs';
 import { redisHarness } from './redis-harness.mjs';
@@ -60,7 +61,7 @@ describe('free-text polls on real Redis', { skip: process.env.POLL_TEST_REDIS !=
       { headers: { 'x-poll-admin': admin } });
     assert.equal(made.status, 201);
     poll = made.body;
-    const signin = await call(adminApi, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
+    const signin = await call(siteAdmin, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
     cookie = signin.headers['Set-Cookie'].split(';')[0];
   });
   after(async () => { if (redis) await redis.close(); });

@@ -2,6 +2,8 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import admin from '../../api/admin.js';
 import pollAdmin, { isAdmin } from '../../api/poll-admin.js';
+import polls from '../../api/polls.js';
+import rooms from '../../api/poll-room.js';
 import { isSiteAdmin } from '../../api/_admin-auth.js';
 import { redisHarness } from '../polls/redis-harness.mjs';
 import { softAuthenticator } from './authenticator.mjs';
@@ -93,10 +95,10 @@ describe('poll admin on the shared session', () => {
     assert.equal(isSiteAdmin(b.request()), false);
   });
 
-  test('poll admin key sign-in issues the shared session', async () => {
+  test('the poll admin no longer takes a key, so every key sign-in goes through /admin/', async () => {
     const b = browser();
-    await b.call(pollAdmin, 'POST', 'signin', { key });
-    assert.equal((await b.call(admin, 'GET', 'session')).body.signedIn, true);
+    assert.equal((await b.call(pollAdmin, 'POST', 'signin', { key })).status, 401);
+    assert.equal((await b.call(admin, 'GET', 'session')).body.signedIn, false);
   });
 
 });
@@ -188,5 +190,32 @@ describe('passkeys', { skip: process.env.POLL_TEST_REDIS !== '1' }, () => {
     for (let i = 0; i < 10; i++) await b.call(admin, 'POST', 'signin', { key: 'nope' + i }, from);
     assert.equal((await b.call(admin, 'POST', 'signin', { key }, from)).status, 429);
     assert.equal((await b.call(admin, 'POST', 'signin', { key }, { 'x-forwarded-for': '203.0.113.10' })).status, 200);
+  });
+
+  test('wrong instructor keys on the poll routes count toward the same lockout', async () => {
+    const b = browser();
+    const from = { 'x-forwarded-for': '203.0.113.20' };
+    const create = { action: 'create', question: 'Pick one', options: ['A', 'B'] };
+    for (let i = 0; i < 5; i++) {
+      assert.equal((await b.call(polls, 'POST', undefined, create, { ...from, 'x-poll-admin': 'nope' + i })).status, 401);
+      assert.equal((await b.call(rooms, 'POST', undefined, { title: 'Room', polls: ['a'.repeat(24)] }, { ...from, 'x-poll-admin': 'nope' + i })).status, 401);
+    }
+    assert.equal((await b.call(polls, 'POST', undefined, create, { ...from, 'x-poll-admin': key })).status, 429);
+    assert.equal((await b.call(admin, 'POST', 'signin', { key }, from)).status, 429);
+    assert.equal((await b.call(polls, 'POST', undefined, create, { 'x-forwarded-for': '203.0.113.21', 'x-poll-admin': key })).status, 201);
+  });
+
+  test('the polls page creates polls with the admin session instead of a key', async () => {
+    const b = browser();
+    const create = { action: 'create', question: 'Pick one', options: ['A', 'B'] };
+    const site = { host: 'www.jamesblair.me' };
+    const signedOut = await b.call(polls, 'POST', undefined, create, site);
+    assert.deepEqual([signedOut.status, signedOut.body.code], [401, 'SIGN_IN']);
+    await b.call(admin, 'POST', 'signin', { key });
+    const made = await b.call(polls, 'POST', undefined, create, site);
+    assert.equal(made.status, 201);
+    assert.match(made.body.hostToken, /^[a-f0-9]{64}$/);
+    // The session only counts on this site's own pages.
+    assert.equal((await b.call(polls, 'POST', undefined, create, { ...site, origin: 'https://evil.example' })).status, 401);
   });
 });
