@@ -1,6 +1,7 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { LEADERBOARD_LUA } from './_leaderboard.js';
 import { cleanName } from './_poll-names.js';
+import { checkKey, instructorKeys } from './_admin-auth.js';
 
 const ttl = 7 * 24 * 60 * 60;
 const idPattern = /^[a-f0-9]{24}$/;
@@ -97,8 +98,7 @@ export default async function handler(req, res) {
   }
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  const admin = process.env.POLL_ADMIN_KEY;
-  if (!url || !token || !admin) return fail(503, 'Live poll rooms are not configured.');
+  if (!url || !token || !instructorKeys().length) return fail(503, 'Live poll rooms are not configured.');
   let id = req.query?.id;
   let action = 'read';
   let host = '';
@@ -116,11 +116,9 @@ export default async function handler(req, res) {
     action = 'join';
     payload = { name: checked.name, key: checked.key };
   } else if (req.method === 'POST') {
-    const key = req.headers['x-poll-admin'];
-    if (typeof key !== 'string' || key.length > 128 ||
-        !timingSafeEqual(Buffer.from(hash(key)), Buffer.from(hash(admin)))) {
-      return fail(401, 'Instructor access is required.');
-    }
+    const checked = await checkKey(req, req.headers['x-poll-admin'], instructorKeys());
+    if (checked === 'locked') return fail(429, 'Too many wrong keys. Try again in 15 minutes.');
+    if (checked !== 'ok') return fail(401, 'Instructor access is required.');
     const { title, polls } = bodyOf(req) || {};
     if (typeof title !== 'string' || !title.trim() || title.length > 100 ||
         !Array.isArray(polls) || polls.length === 0 || polls.length > 40 ||

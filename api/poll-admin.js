@@ -1,13 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { clearSessionCookie, isSiteAdmin, same, sessionCookie } from './_admin-auth.js';
+import { clearSessionCookie, isSiteAdmin } from './_admin-auth.js';
 import { POLL_SCRIPT, pollShape } from './polls.js';
 import { LEADERBOARD_LUA } from './_leaderboard.js';
 import { cleanName } from './_poll-names.js';
 import { RESPONSE_LUA, TEXT_LUA } from './_text-answers.js';
 
 // Instructor dashboard API. Uses the shared site admin session from /admin/
-// (passkey or admin key). The signin action below still takes POLL_ADMIN_KEY
-// and issues that same shared session.
+// (passkey or admin key). Signing in happens only there, where wrong keys are
+// counted and paused.
 const origin = 'https://www.jamesblair.me';
 const ttl = 7 * 24 * 60 * 60;
 const idPattern = /^[a-f0-9]{24}$/;
@@ -211,15 +211,6 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && action === 'session') return res.status(200).json({ signedIn: isAdmin(req, secret) });
   if (req.method === 'POST' && req.headers.origin !== origin) return fail(403, 'Open the admin page on www.jamesblair.me.');
 
-  if (req.method === 'POST' && action === 'signin') {
-    const { key } = bodyOf(req);
-    if (!same(typeof key === 'string' ? key.trim() : '', secret)) {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      return fail(401, 'That admin key is not correct.');
-    }
-    res.setHeader('Set-Cookie', sessionCookie('key'));
-    return res.status(200).json({ signedIn: true });
-  }
   if (req.method === 'POST' && action === 'signout') {
     res.setHeader('Set-Cookie', clearSessionCookie());
     return res.status(200).json({ signedIn: false });
