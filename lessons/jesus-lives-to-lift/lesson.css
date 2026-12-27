@@ -75,7 +75,6 @@ em { font-style: normal; }
 .join-card[hidden] { display: none; }
 .join-card svg { display: block; width: 100%; height: auto; }
 .join-card p { font-size: 24px; font-weight: 700; margin-top: 8px; }
-#cover .join-card { top: 112px; bottom: auto; left: 144px; right: auto; }
 
 /* ---------- Polls ---------- */
 .poll-slide { padding: 96px 520px 72px 144px; }
