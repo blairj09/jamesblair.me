@@ -84,7 +84,7 @@ em { font-style: normal; }
 .poll-slide .lp-results { flex: 1; min-height: 0; margin-top: 32px; }
 .poll-slide .lp-results.word-cloud { align-content: center; gap: .08em .5em; line-height: 1.08; padding: 0; letter-spacing: -.025em; }
 /* lesson.js sizes the whole cloud to the slide, so words can't animate their own size. */
-.poll-slide .lp-results.word-cloud span { transition: none; max-width: 100%; text-align: center; }
+.poll-slide .lp-results.word-cloud span { color: var(--ink) !important; transition: none; max-width: 100%; text-align: center; }
 /* Once the cloud is up, the QR code leaves and the words use the full width. The question never moves. */
 .poll-slide.revealed { padding-right: 144px; }
 .poll-slide.revealed .join-card { display: none; }
