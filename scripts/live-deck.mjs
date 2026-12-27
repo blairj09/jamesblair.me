@@ -57,7 +57,8 @@ export function readDeck(html) {
     const correct = choices.findIndex(([, tag]) => /\bdata-correct\b/.test(tag));
     const limit = Number(attr(formTag, 'data-poll-limit')) || undefined;
     if (attr(formTag, 'data-poll-type') === 'text') {
-      polls.push({ slide, type: 'text', question: clip(question, 240), options: [], correct: null });
+      polls.push({ slide, type: 'text', question: clip(question, 240), options: [], correct: null,
+        ...(attr(formTag, 'data-poll-display') === 'cloud' ? { display: 'cloud' } : {}) });
       continue;
     }
     polls.push({ slide, question: clip(question, 240), options, correct: correct >= 0 ? correct : null, limit });
@@ -128,6 +129,9 @@ async function start(file, title, { forcePrivate = false } = {}) {
       body: poll.type === 'text' ? { action: 'create', type: 'text', question: poll.question }
         : { action: 'create', question: poll.question, options: poll.options, correct: poll.correct, limit: poll.limit } });
     created[poll.slide] = { id: result.id, hostToken: result.hostToken };
+    if (poll.display === 'cloud') {
+      await request(`/api/polls/?id=${result.id}`, { method: 'PATCH', headers: { 'X-Poll-Host': result.hostToken }, body: { display: 'cloud' } });
+    }
   }
   const room = await request('/api/poll-room/', { method: 'POST', headers: { 'X-Poll-Admin': key },
     body: { title, polls: polls.map((poll) => created[poll.slide].id) } });

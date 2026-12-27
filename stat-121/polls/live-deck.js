@@ -70,6 +70,8 @@
   const nonce = script?.nonce || '';
   const base = new URL('.', script?.src || location.href);
   const slideSelector = script?.dataset.slides || '.slide[id]';
+  // Decks can send phones to their own join page: data-join="/path/?room={room}".
+  const joinTemplate = script?.dataset.join || '';
   const idPattern = /^[a-f0-9]{24}$/;
   const params = new URLSearchParams(location.search);
   const room = params.get('room');
@@ -159,7 +161,7 @@
         const result = await api('slide', { slide: requested });
         synced = requested;
         activePoll = result.pollSlug || '';
-        studentLink = result.student;
+        studentLink = joinTemplate.startsWith('/') ? new URL(joinTemplate.replace('{room}', room), location.origin).href : result.student;
         projectorLink = result.projector;
         build();
         lastResult = null;
