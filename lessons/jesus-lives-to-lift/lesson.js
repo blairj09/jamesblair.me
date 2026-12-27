@@ -165,18 +165,67 @@
         video.addEventListener('playing', () => { slide.classList.remove('failed'); slide.classList.add('playing'); });
         video.addEventListener('error', () => { slide.classList.add('failed'); hint.textContent = `Video not loaded. This clip is ${slide.dataset.talk} in the talk.`; });
         video.addEventListener('ended', () => slide.classList.remove('playing'));
-        video.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
-        // A quiet ring in the corner fills as the clip plays.
-        const ring = slide.querySelector('.clip-ring .elapsed');
-        const progress = () => {
-          ring.style.strokeDashoffset = String(100 - (video.duration ? video.currentTime / video.duration : 0) * 100);
-          if (!video.paused && !video.ended) requestAnimationFrame(progress);
-        };
-        for (const type of ['playing', 'pause', 'seeked', 'ended']) video.addEventListener(type, progress);
+        controls(slide, video);
         video.src = slide.dataset.src;
         return video;
       }
+      const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      function controls(slide, video) {
+        const box = slide.querySelector('.clip-bar');
+        const seek = box.querySelector('.clip-seek');
+        const time = box.querySelector('.clip-time');
+        const play = box.querySelector('[data-clip="play"]');
+        const mute = box.querySelector('[data-clip="mute"]');
+        let resume = false; // Playing before a drag started, so carry on after it.
+        let dragging = false;
+        const draw = () => {
+          const total = video.duration || 0;
+          if (!dragging) seek.value = total ? (video.currentTime / total) * 100 : 0;
+          seek.style.setProperty('--at', `${seek.value}%`);
+          const now = dragging ? (seek.value / 100) * total : video.currentTime;
+          time.textContent = `${clock(now)} / ${clock(total)}`;
+          seek.setAttribute('aria-valuetext', time.textContent);
+          const stopped = video.paused && !dragging;
+          box.classList.toggle('paused', stopped);
+          play.setAttribute('aria-label', stopped ? 'Play' : 'Pause');
+          box.classList.toggle('muted', video.muted);
+          mute.setAttribute('aria-label', video.muted ? 'Unmute' : 'Mute');
+        };
+        // The presenter window and the audience window play and seek together.
+        const share = (playing) => channel?.postMessage({ clip: slide.id, playing, time: video.currentTime });
+        const toggle = () => {
+          const start = video.paused;
+          if (start) video.play().catch(() => {}); else video.pause();
+          share(start);
+        };
+        const release = () => {
+          if (!dragging) return;
+          dragging = false;
+          if (resume) video.play().catch(() => {});
+          share(resume);
+          seek.blur(); // Give the arrow keys and clicker back to the deck.
+          draw();
+        };
+        for (const type of ['timeupdate', 'play', 'pause', 'seeked', 'ended', 'loadedmetadata', 'volumechange']) video.addEventListener(type, draw);
+        video.addEventListener('click', toggle);
+        play.addEventListener('click', (e) => { toggle(); if (e.detail) play.blur(); });
+        mute.addEventListener('click', (e) => { video.muted = !video.muted; if (e.detail) mute.blur(); });
+        seek.addEventListener('pointerdown', () => { dragging = true; resume = !video.paused; video.pause(); });
+        seek.addEventListener('input', () => {
+          if (video.duration) video.currentTime = (seek.value / 100) * video.duration;
+          if (!dragging) share(!video.paused);
+          draw();
+        });
+        for (const type of ['pointerup', 'pointercancel']) seek.addEventListener(type, release);
+        box.addEventListener('pointerdown', (e) => e.stopPropagation()); // A drag here isn't a slide swipe.
+        draw();
+      }
       return {
+        sync(slide, { playing, time }) {
+          const video = setup(slide);
+          if (Math.abs(video.currentTime - time) > .4) video.currentTime = time;
+          if (playing) { slide.classList.add('playing'); video.play().catch(() => {}); } else video.pause();
+        },
         enter(slide) {
           const video = setup(slide);
           if (!('autoplay' in slide.dataset)) return;
@@ -336,7 +385,8 @@
   }));
 
   let uiTimer;
-  addEventListener('pointermove', () => {
+  addEventListener('pointermove', (e) => {
+    if (!e.movementX && !e.movementY && e.pointerType === 'mouse') return; // Hiding the cursor can fire a still move.
     document.body.classList.add('show-ui');
     clearTimeout(uiTimer);
     uiTimer = setTimeout(() => document.body.classList.remove('show-ui'), 2500);
@@ -352,6 +402,11 @@
 
   channel?.addEventListener('message', (e) => {
     const m = e.data;
+    if (m?.clip) {
+      const slide = slides[state.index];
+      if (slide.id === m.clip) hooks.clip.sync(slide, m);
+      return;
+    }
     if (!m || typeof m.index !== 'number') return;
     if (m.hello) { channel.postMessage({ ...state }); return; }
     state.index = Math.max(0, Math.min(slides.length - 1, m.index));

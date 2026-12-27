@@ -135,17 +135,28 @@ blockquote { margin: 0; }
 .clip-slide.playing .clip-cover { opacity: 0; pointer-events: none; }
 .clip-slide[data-autoplay] .clip-cover { opacity: 0; pointer-events: none; transition: none; }
 .clip-slide[data-autoplay].failed .clip-cover { opacity: 1; }
-.clip-ring { position: absolute; right: 44px; bottom: 44px; width: 60px; height: 60px; transform: rotate(-90deg); fill: none; stroke: color-mix(in srgb, var(--white) 28%, transparent); stroke-width: 4; opacity: 0; transition: opacity .6s ease; filter: drop-shadow(0 0 4px var(--shade)); }
-.clip-ring .elapsed { stroke: var(--white); stroke-dasharray: 100 100; stroke-dashoffset: 100; }
-.clip-slide.playing .clip-ring { opacity: .75; }
+/* Video controls: they show when the mouse moves and fade when it rests, with the cursor. */
+.clip-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 96px 104px; display: flex; align-items: center; gap: 28px; color: var(--white);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--night) 85%, transparent), transparent); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+body.show-ui .clip-slide.is-active:is(.playing, [data-autoplay]):not(.failed) .clip-bar, .clip-bar:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+body:not(.show-ui) .clip-slide { cursor: none; }
+.clip-btn { flex: none; width: 72px; height: 72px; padding: 14px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.clip-btn svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.clip-btn:focus-visible, .clip-seek:focus-visible { outline: 4px solid var(--citron); outline-offset: 4px; }
+.clip-bar .i-play, .clip-bar .i-muted, .clip-bar.paused .i-pause, .clip-bar.muted .i-sound { display: none; }
+.clip-bar.paused .i-play, .clip-bar.muted .i-muted { display: inline; }
+.clip-time { flex: none; min-width: 190px; text-align: center; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.clip-seek { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 48px; margin: 0; background: transparent; cursor: pointer; --track: linear-gradient(90deg, var(--citron) var(--at, 0%), color-mix(in srgb, var(--white) 35%, transparent) var(--at, 0%)); }
+.clip-seek::-webkit-slider-runnable-track { height: 10px; background: var(--track); }
+.clip-seek::-moz-range-track { height: 10px; background: var(--track); }
+.clip-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -9px; border: 0; border-radius: 50%; background: var(--citron); }
+.clip-seek::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--citron); }
 .clip-cover h2 { font-size: 110px; }
 .clip-hint { margin-top: 28px; font-size: 30px; color: var(--on-night-muted); }
 
 /* ---------- Stay in lift, and the invitation ---------- */
 .invite { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 22px; }
-.passage { margin-top: 52px; max-width: 1632px; font-size: 54px; line-height: 1.52; font-weight: 500; letter-spacing: -.01em; }
-mark[data-step] { display: inline; opacity: 1; transform: none; background: transparent; color: inherit; padding: .04em 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .5s ease; }
-mark[data-step].shown { background: var(--citron); color: var(--on-citron); }
+.passage { margin-top: 48px; max-width: 1632px; font-size: 60px; line-height: 1.42; font-weight: 500; letter-spacing: -.01em; }
 .passage-by { margin-top: 32px; font-size: 28px; font-weight: 600; color: var(--muted); }
 .invite { gap: 44px; margin-top: 72px; max-width: 1300px; }
 .invite li { padding-left: 36px; border-left: 8px solid var(--citron); }
