@@ -72,6 +72,8 @@
   const slideSelector = script?.dataset.slides || '.slide[id]';
   // Decks can send phones to their own join page: data-join="/path/?room={room}".
   const joinTemplate = script?.dataset.join || '';
+  // data-results="revealed" keeps answers off the slide until the poll is revealed (only the count shows).
+  const hideUntilReveal = script?.dataset.results === 'revealed';
   const idPattern = /^[a-f0-9]{24}$/;
   const params = new URLSearchParams(location.search);
   const room = params.get('room');
@@ -333,6 +335,7 @@
   }
   function paint(form, result) {
     countLine(form, result);
+    if (hideUntilReveal && !result.revealed) { form.querySelector(':scope > .lp-results')?.remove(); return; }
     if (result.type === 'text') {
       let box = form.querySelector(':scope > .lp-results');
       if (!box) {
@@ -382,7 +385,12 @@
     timer = setTimeout(refresh, 2000);
   }
 
-  window.livePolls = { slide: (id) => { if (id && id !== slideId) setSlide(String(id)); } };
+  window.livePolls = {
+    slide: (id) => { if (id && id !== slideId) setSlide(String(id)); },
+    // Decks can close and reveal the current poll themselves, e.g. when a countdown ends.
+    reveal: () => { if (activePoll && !lastResult?.revealed) control('reveal'); },
+    active: () => Boolean(activePoll)
+  };
   addEventListener('deck:slide', (event) => window.livePolls.slide(event.detail?.id || event.detail));
   addEventListener('hashchange', detect);
   addEventListener('scroll', detect, { passive: true, capture: true });

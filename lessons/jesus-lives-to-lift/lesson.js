@@ -110,95 +110,53 @@
     lastPoint = { x, y };
   }
 
-  /* ---------- Animated layers ---------- */
-  // Streaks of rising (or falling) air, recycled as they leave their band.
-  function streaks(group, { count, x0, x1, y0, y1, dir, len, speed }) {
-    group.replaceChildren();
-    const items = Array.from({ length: count }, () => {
-      const line = svgEl('line', {});
-      group.append(line);
-      return { line, x: rand(x0, x1), y: rand(y0, y1), l: rand(len * .5, len), v: rand(speed * .6, speed) };
-    });
-    return (dt) => {
-      for (const s of items) {
-        s.y += dir * s.v * dt;
-        if (dir < 0 && s.y < y0) { s.y = y1; s.x = rand(x0, x1); }
-        if (dir > 0 && s.y > y1) { s.y = y0; s.x = rand(x0, x1); }
-        s.line.setAttribute('x1', s.x); s.line.setAttribute('x2', s.x);
-        s.line.setAttribute('y1', s.y); s.line.setAttribute('y2', s.y - dir * s.l);
-        const edge = Math.min(1, (s.y - y0) / 120, (y1 - s.y) / 120);
-        s.line.style.opacity = Math.max(0, edge).toFixed(2);
-      }
-    };
-  }
-
-  function animate(slide, tick) {
-    let raf = 0, last = performance.now();
-    const loop = (now) => {
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
-      tick(dt, now / 1000);
-      if (slide.classList.contains('is-active')) raf = requestAnimationFrame(loop);
-    };
-    if (reduceMotion) { tick(0, 0); return () => {}; }
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }
-
-  const stops = new Map();
-  const stopFor = (slide) => { stops.get(slide)?.(); stops.delete(slide); };
-
   const hooks = {
-    // Gliders circling up a thermal toward the cumulus cloud.
+    // Painted sky (sky.js): sailplanes circling a thermal, or one caught in sink.
     sky: {
       enter(slide) {
-        const air = streaks(slide.querySelector('.rising'), { count: 34, x0: 1180, x1: 1580, y0: 260, y1: 1000, dir: -1, len: 70, speed: 120 });
-        const group = slide.querySelector('.gliders');
-        group.replaceChildren();
-        const gliders = [0, .36, .7].map((phase, i) => {
-          const use = svgEl('use', { href: '#glider', width: 240, height: 100, x: -120, y: -40 });
-          group.append(use);
-          return { use, phase, turn: rand(0, Math.PI * 2), r: 230 - i * 25 };
-        });
-        const cycle = 26; // seconds from the ridge to the cloud
-        stopFor(slide);
-        stops.set(slide, animate(slide, (dt, t) => {
-          air(dt);
-          for (const g of gliders) {
-            g.turn += dt * .55;
-            const p = ((t / cycle) + g.phase) % 1;
-            const cx = 1380 + Math.sin(p * 5) * 30;
-            const cy = 900 - p * 620;
-            const x = cx + Math.cos(g.turn) * g.r;
-            const y = cy + Math.sin(g.turn) * g.r * .32;
-            const heading = (g.turn + Math.PI / 2) * 180 / Math.PI + 90;
-            const scale = .42 + .12 * Math.sin(g.turn) - p * .12;
-            const fade = Math.min(1, p / .08, (1 - p) / .12);
-            g.use.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(${scale.toFixed(3)} ${(scale * .8).toFixed(3)})`);
-            g.use.style.opacity = Math.max(0, fade).toFixed(2);
-          }
-        }));
+        const canvas = slide.querySelector('.sky-canvas');
+        if (!canvas || !window.LiftSky) return;
+        canvas._sky ||= window.LiftSky.mount(canvas, { scene: canvas.dataset.scene });
+        canvas._sky.start();
       },
-      leave(slide) { setTimeout(() => stopFor(slide), 600); }
+      leave(slide) {
+        const canvas = slide.querySelector('.sky-canvas');
+        setTimeout(() => { if (!slide.classList.contains('is-active')) canvas?._sky?.stop(); }, 600);
+      }
     },
 
-    // A glider caught in falling air.
-    sink: {
-      enter(slide) {
-        const air = streaks(slide.querySelector('.falling'), { count: 30, x0: 80, x1: 820, y0: 0, y1: 1080, dir: 1, len: 90, speed: 160 });
-        const glider = slide.querySelector('.sink-glider');
-        stopFor(slide);
-        stops.set(slide, animate(slide, (dt, t) => {
-          air(dt);
-          const p = (t % 9) / 9;
-          const x = 380 + Math.sin(p * Math.PI * 2) * 60 + p * 60;
-          const y = 120 + p * p * 900;
-          const tilt = 8 + p * 22;
-          glider.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(180 + tilt).toFixed(1)}) scale(.9)`);
-          glider.style.opacity = Math.min(1, p / .08, (1 - p) / .1).toFixed(2);
-        }));
-      },
-      leave(slide) { setTimeout(() => stopFor(slide), 600); }
-    },
+    // Word cloud slides: Next starts a countdown. At zero the live poll closes and reveals.
+    poll: (() => {
+      const timers = new Map();
+      const stop = (slide) => { clearInterval(timers.get(slide)); timers.delete(slide); };
+      return {
+        enter(slide) { stop(slide); slide.classList.remove('timing', 'revealed'); },
+        step(slide, step) {
+          const total = Number(slide.dataset.seconds) || 30;
+          const box = slide.querySelector('.countdown');
+          const num = slide.querySelector('.cd-num');
+          const ring = slide.querySelector('.cd-ring');
+          if (step < 1) { stop(slide); slide.classList.remove('timing', 'revealed'); num.textContent = total; ring.style.strokeDashoffset = 0; return; }
+          if (timers.has(slide) || slide.classList.contains('revealed')) return;
+          const end = performance.now() + total * 1000;
+          slide.classList.add('timing');
+          const tick = () => {
+            const left = Math.max(0, (end - performance.now()) / 1000);
+            num.textContent = Math.ceil(left);
+            ring.style.strokeDashoffset = String(100 - (left / total) * 100);
+            box.classList.toggle('last', left <= 5);
+            if (left <= 0) {
+              stop(slide);
+              slide.classList.replace('timing', 'revealed');
+              window.livePolls?.reveal?.();
+            }
+          };
+          tick();
+          timers.set(slide, setInterval(tick, 100));
+        },
+        leave(slide) { stop(slide); }
+      };
+    })(),
 
     // Rising and falling chevrons behind the two gliders.
     columns: {
@@ -217,15 +175,6 @@
           }
         }
       }
-    },
-
-    arise: {
-      enter(slide) {
-        const air = streaks(slide.querySelector('.rising'), { count: 60, x0: 0, x1: 1920, y0: 0, y1: 1080, dir: -1, len: 80, speed: 90 });
-        stopFor(slide);
-        stops.set(slide, animate(slide, (dt) => air(dt)));
-      },
-      leave(slide) { setTimeout(() => stopFor(slide), 600); }
     },
 
     clip: (() => {

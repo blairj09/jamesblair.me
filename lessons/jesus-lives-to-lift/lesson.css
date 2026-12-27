@@ -64,10 +64,12 @@ em { font-style: normal; }
 em[data-step] { display: inline; transform: none; opacity: .25; }
 em[data-step].shown { opacity: 1; color: var(--citron); }
 
-/* ---------- Sky (cover and close) ---------- */
-.sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* ---------- Sky (cover, sink, arise and close) ---------- */
+.sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky-shade { position: absolute; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--night) 62%, transparent) 0%, color-mix(in srgb, var(--night) 25%, transparent) 38%, transparent 60%); }
+.sky-shade--deep { background: linear-gradient(90deg, color-mix(in srgb, var(--night) 78%, transparent), color-mix(in srgb, var(--night) 40%, transparent) 70%); }
+.cover-copy, .sink-copy, .big-quote, .join-card { z-index: 1; }
 .cumulus { filter: drop-shadow(0 18px 30px var(--shade)); }
-.slide.is-active .cumulus { animation: drift 40s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translate(1380px, 150px); } to { transform: translate(1330px, 146px); } }
 
 .thermal { animation: breathe 7s ease-in-out infinite alternate; transform-origin: 1380px 640px; }
@@ -95,6 +97,16 @@ em[data-step].shown { opacity: 1; color: var(--citron); }
 .poll-slide .lp-count { margin-top: auto; font-size: 24px; color: var(--muted); }
 .poll-slide .join-card { top: 50%; bottom: auto; transform: translateY(-50%); }
 
+/* Countdown: Next starts it, and the cloud appears at zero. */
+.countdown { position: absolute; left: 144px; bottom: 110px; width: 150px; height: 150px; display: grid; place-items: center; opacity: 0; transform: scale(.9); transition: opacity .4s ease, transform .4s var(--ease); }
+.poll-slide.timing .countdown { opacity: 1; transform: none; }
+.poll-slide.revealed .countdown { opacity: 0; }
+.countdown svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.cd-track { fill: none; stroke: var(--surface); stroke-width: 9; }
+.cd-ring { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: butt; stroke-dasharray: 100 100; stroke-dashoffset: 0; }
+.cd-num { position: relative; font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.countdown.last .cd-ring { stroke: var(--accent); }
+
 /* ---------- Quotes ---------- */
 blockquote { margin: 0; }
 .quote { margin-top: 64px; padding-left: 36px; border-left: 8px solid var(--citron); max-width: 1100px; }
@@ -108,11 +120,10 @@ blockquote { margin: 0; }
 .t-dark .big-quote em { transition: color .6s ease, opacity .6s ease; }
 
 /* ---------- Sink ---------- */
-#sink { justify-content: center; }
+#sink { justify-content: center; color: var(--white); }
 .sink-copy { position: relative; max-width: 1050px; }
 #sink h2 { font-size: 110px; }
 #sink h2 em { color: var(--sky-blue); }
-.sink-art { position: absolute; right: 0; top: 0; width: 900px; height: 1080px; }
 .falling line { stroke: color-mix(in srgb, var(--sky-blue) 35%, transparent); stroke-width: 3; stroke-linecap: round; }
 .sink-glider { fill: var(--on-night); }
 
@@ -158,7 +169,6 @@ blockquote { margin: 0; }
 .invite span { display: block; font-size: 34px; color: var(--muted); margin-top: 6px; }
 
 /* ---------- Arise ---------- */
-.arise-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .arise-art .rising line { stroke: color-mix(in srgb, var(--citron) 22%, transparent); }
 
 /* ---------- Close ---------- */
