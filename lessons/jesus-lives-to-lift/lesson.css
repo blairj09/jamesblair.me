@@ -80,25 +80,24 @@ em[data-step].shown { opacity: 1; color: var(--citron); }
 #cover .join-card { top: 120px; bottom: auto; right: 120px; }
 
 /* ---------- Polls ---------- */
-.poll-slide { padding-right: 520px; }
+.poll-slide { padding: 96px 520px 72px 144px; }
 .poll-slide form { border: 0; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; min-height: 0; font-size: 34px; }
 .poll-slide legend { padding: 0; }
-.poll-slide h2 { font-size: 84px; max-width: 1240px; }
+.poll-slide h2 { font-size: 60px; max-width: 1200px; }
 .poll-slide .lp-results { flex: 1; min-height: 0; margin-top: 32px; }
 .poll-slide .lp-results.word-cloud { align-content: center; gap: .08em .5em; line-height: 1.08; padding: 0; letter-spacing: -.025em; }
 /* lesson.js sizes the whole cloud to the slide, so words can't animate their own size. */
 .poll-slide .lp-results.word-cloud span { transition: none; max-width: 100%; text-align: center; }
-/* Once the cloud is up, the question steps back and the QR code leaves. */
-.poll-slide.revealed { padding: 96px 144px 72px; }
-.poll-slide.revealed h2 { font-size: 56px; max-width: 1180px; }
+/* Once the cloud is up, the QR code leaves and the words use the full width. The question never moves. */
+.poll-slide.revealed { padding-right: 144px; }
 .poll-slide.revealed .join-card { display: none; }
 /* The join card is already on the slide, and the poll controls only show when the mouse moves. */
 .lp-corner { display: none !important; }
 .lp-bar { opacity: 0; transition: opacity .3s ease; }
 body.show-ui .lp-bar, .lp-bar:focus-within { opacity: 1; }
 body:has(.lp-bar) .controls { right: auto; left: 16px; }
-.poll-slide .lp-count { margin-top: auto; font-size: 24px; color: var(--muted); }
-.poll-slide .join-card { top: 50%; bottom: auto; transform: translateY(-50%); }
+.poll-slide .lp-count { margin: auto 0 96px; font-size: 28px; color: var(--muted); }
+.poll-slide .join-card { width: 460px; padding: 26px 26px 20px; top: 54%; bottom: auto; transform: translateY(-50%); }
 
 .poll-slide.timing .lp-count { margin-left: 190px; }
 .poll-slide.revealed .lp-count { display: none; }
@@ -124,7 +123,7 @@ blockquote { margin: 0; }
 .big-quote { position: relative; max-width: 1632px; }
 .big-quote p { font-size: 104px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
 .big-quote--xl p { font-size: 136px; line-height: 1.04; letter-spacing: -.04em; }
-.big-quote--long p { font-size: 74px; line-height: 1.22; }
+.big-quote mark { display: inline-block; background: var(--citron); color: var(--on-citron); padding: 0 .1em; margin: .08em 0 0 -.1em; }
 .t-dark .big-quote em { transition: color .6s ease, opacity .6s ease; }
 
 /* ---------- Clips ---------- */
