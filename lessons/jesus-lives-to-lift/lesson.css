@@ -75,7 +75,6 @@ em { font-style: normal; }
 .join-card[hidden] { display: none; }
 .join-card svg { display: block; width: 100%; height: auto; }
 .join-card p { font-size: 24px; font-weight: 700; margin-top: 8px; }
-#cover .join-card { top: 120px; bottom: auto; right: 120px; }
 
 /* ---------- Polls ---------- */
 .poll-slide { padding: 96px 520px 72px 144px; }
@@ -182,10 +181,13 @@ body:not(.show-ui) .clip-slide { cursor: none; }
   background: color-mix(in srgb, var(--night) 82%, transparent); color: var(--on-night); border-radius: 4px;
   opacity: 0; transition: opacity .3s ease;
 }
-body.show-ui .controls, .controls:focus-within { opacity: 1; }
+body.show-ui .controls, body.needs-signin .controls, .controls:focus-within { opacity: 1; }
 .ctl { min-width: 40px; height: 36px; padding: 0 10px; border: 0; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; font-size: 16px; }
 .ctl:hover { background: color-mix(in srgb, var(--white) 12%, transparent); }
 .ctl:focus-visible, .pv-btn:focus-visible { outline: 3px solid var(--citron); outline-offset: 2px; }
+.ctl--go { background: var(--citron); color: var(--ink); font-weight: 700; }
+.ctl--go:hover { background: var(--citron); }
+.ctl[hidden] { display: none; }
 .ctl-count { font-size: 14px; font-variant-numeric: tabular-nums; padding: 0 6px; }
 .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; z-index: 19; }
 .progress span { display: block; height: 100%; width: 0; background: var(--citron); transition: width .4s var(--ease); }

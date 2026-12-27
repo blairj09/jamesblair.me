@@ -2,6 +2,7 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import polls from '../../api/polls.js';
 import rooms from '../../api/poll-room.js';
+import presenter from '../../api/poll-presenter.js';
 import adminApi from '../../api/poll-admin.js';
 import { cleanAnswer } from '../../api/_text-answers.js';
 import { readDeck } from '../../scripts/live-deck.mjs';
@@ -127,5 +128,34 @@ describe('free-text polls on real Redis', { skip: process.env.POLL_TEST_REDIS !=
     assert.equal(host.total, 0);
     assert.ok(!Array.isArray(host.words) || host.words.length === 0);
     assert.equal((await read(1)).body.answer, undefined);
+  });
+
+  test('a signed-in instructor can start a deck without the admin key', async () => {
+    const deck = { title: 'Lesson', polls: [
+      { slide: 'one', type: 'text', question: 'First?', display: 'cloud' }, { slide: 'two', type: 'text', question: 'Second?' }] };
+    const refused = await call(adminApi, 'POST', deck, { query: { action: 'deck-start' }, headers: { origin } });
+    assert.equal(refused.status, 401);
+    const foreign = await call(adminApi, 'POST', deck, { query: { action: 'deck-start' }, headers: { origin: 'https://evil.example', cookie } });
+    assert.equal(foreign.status, 403);
+    assert.equal((await act('deck-start', { title: 'Lesson', polls: [] })).status, 400);
+    const made = await act('deck-start', deck);
+    assert.equal(made.status, 201);
+    const present = (action, body, headers = { origin, cookie }) =>
+      call(presenter, 'POST', body, { query: { action, room: made.body.room }, headers });
+    assert.equal((await present('slide', { slide: 'one' }, { origin })).status, 403);
+    const slide = await present('slide', { slide: 'one' });
+    assert.equal(slide.body.pollSlug, 'one');
+    const state = await call(rooms, 'GET', null, { query: { id: made.body.room } });
+    const vote = (voter, text) => call(polls, 'POST', { text }, { query: { id: state.body.current }, headers: { 'x-poll-voter': voter } });
+    // One phone, several answers: the lesson page sends each under its own id.
+    assert.equal((await vote(student(1) + '-1', 'hopeful')).status, 200);
+    assert.equal((await vote(student(1) + '-2', 'busy')).status, 200);
+    assert.equal((await vote(student(2) + '-1', 'Hopeful')).status, 200);
+    const results = await present('results', { poll: 'one' });
+    assert.equal(results.body.display, 'cloud');
+    assert.equal(results.body.total, 3);
+    assert.deepEqual(results.body.words.map((w) => [w.key, w.count]), [['hopeful', 2], ['busy', 1]]);
+    assert.equal((await present('control', { poll: 'one', operation: 'reveal' })).status, 200);
+    assert.equal((await vote(student(3) + '-1', 'late')).status, 409);
   });
 });
