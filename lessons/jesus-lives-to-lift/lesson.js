@@ -221,6 +221,7 @@
         draw();
       }
       return {
+        prepare: setup, // Start loading early, so clips play without a wait on slow Wi-Fi.
         sync(slide, { playing, time }) {
           const video = setup(slide);
           if (Math.abs(video.currentTime - time) > .4) video.currentTime = time;
@@ -427,6 +428,7 @@
   watchClouds();
   fit();
   render({ broadcast: false });
+  if (!presenting) document.querySelectorAll('.clip-slide').forEach(hooks.clip.prepare);
   if (document.readyState === 'complete') showJoinCodes();
   else addEventListener('load', showJoinCodes);
   if (presenting && channel) channel.postMessage({ hello: true, index: state.index, step: 0 });
