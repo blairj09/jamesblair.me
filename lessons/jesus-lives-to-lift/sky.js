@@ -334,7 +334,7 @@
       ctx.fillStyle = tg;
       ctx.fillRect(0, 0, W, H);
       for (const c of clouds) {
-        const x = c.x + Math.sin(t * .02 * c.drift) * 30 * c.depth + t * c.drift * .6 % 1;
+        const x = c.x + Math.sin(t * .02 * c.drift) * 40 * c.depth;
         ctx.drawImage(c.s.canvas, x - c.s.pad, c.y - c.s.pad);
       }
       // Motes.

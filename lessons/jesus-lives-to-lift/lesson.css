@@ -64,11 +64,10 @@ em { font-style: normal; }
 em[data-step] { display: inline; transform: none; opacity: .25; }
 em[data-step].shown { opacity: 1; color: var(--citron); }
 
-/* ---------- Sky (cover, sink, arise and close) ---------- */
+/* ---------- Sky (cover) ---------- */
 .sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky-shade { position: absolute; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--night) 62%, transparent) 0%, color-mix(in srgb, var(--night) 25%, transparent) 38%, transparent 60%); }
-.sky-shade--deep { background: linear-gradient(90deg, color-mix(in srgb, var(--night) 78%, transparent), color-mix(in srgb, var(--night) 40%, transparent) 70%); }
-.cover-copy, .sink-copy, .big-quote, .join-card { z-index: 1; }
+.cover-copy, .big-quote, .join-card { z-index: 1; }
 .cumulus { filter: drop-shadow(0 18px 30px var(--shade)); }
 @keyframes drift { from { transform: translate(1380px, 150px); } to { transform: translate(1330px, 146px); } }
 
@@ -117,15 +116,8 @@ blockquote { margin: 0; }
 .statement { justify-content: center; }
 .big-quote { position: relative; max-width: 1500px; }
 .big-quote p { font-size: 88px; line-height: 1.12; font-weight: 700; letter-spacing: -.03em; }
+.big-quote--long p { font-size: 70px; line-height: 1.24; }
 .t-dark .big-quote em { transition: color .6s ease, opacity .6s ease; }
-
-/* ---------- Sink ---------- */
-#sink { justify-content: center; color: var(--white); }
-.sink-copy { position: relative; max-width: 1050px; }
-#sink h2 { font-size: 110px; }
-#sink h2 em { color: var(--sky-blue); }
-.falling line { stroke: color-mix(in srgb, var(--sky-blue) 35%, transparent); stroke-width: 3; stroke-linecap: round; }
-.sink-glider { fill: var(--on-night); }
 
 /* ---------- Clips ---------- */
 .clip-slide { padding: 0; }
@@ -133,48 +125,30 @@ blockquote { margin: 0; }
 .clip-cover { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 128px 144px;
   background: radial-gradient(ellipse at 70% 30%, color-mix(in srgb, var(--chart-div-6) 55%, var(--night)), var(--night) 70%); transition: opacity .6s ease; }
 .clip-slide.playing .clip-cover { opacity: 0; pointer-events: none; }
+.clip-slide[data-autoplay] .clip-cover { opacity: 0; pointer-events: none; transition: none; }
+.clip-slide[data-autoplay].failed .clip-cover { opacity: 1; }
 .clip-cover h2 { font-size: 110px; }
 .clip-hint { margin-top: 28px; font-size: 30px; color: var(--on-night-muted); }
 
-/* ---------- Lift and sink columns ---------- */
-.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; flex: 1; min-height: 0; }
-.col { display: flex; flex-direction: column; }
-.col-art { width: 100%; height: 470px; }
-.col h3 { font-size: 64px; margin-top: 8px; }
-.col p { color: var(--muted); max-width: 680px; margin-top: 8px; }
-.col-cloud { fill: var(--surface); }
-.col-arrows path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-.col-arrows.up path { stroke: var(--chart-4); }
-.col-arrows.down path { stroke: var(--chart-div-6); }
-.col-glider { fill: var(--ink); }
-.col--lift .col-glider { animation: climb 6s ease-in-out infinite; }
-.col--sink .col-glider { animation: fall 6s ease-in infinite; }
-@keyframes climb { 0% { transform: translate(-60px, 160px) rotate(-6deg); } 50% { transform: translate(60px, 20px) rotate(4deg); } 100% { transform: translate(-60px, -120px) rotate(-6deg); opacity: 0; } }
-@keyframes fall { 0% { transform: translate(-80px, -180px) rotate(8deg); } 100% { transform: translate(80px, 220px) rotate(18deg); opacity: 0; } }
-.col-glider { transform-box: view-box; }
-.col-arrows path { animation: 2.4s linear infinite; }
-.col-arrows.up path { animation-name: arrow-up; }
-.col-arrows.down path { animation-name: arrow-down; }
-@keyframes arrow-up { from { transform: translateY(60px); opacity: 0; } 30% { opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }
-@keyframes arrow-down { from { transform: translateY(-60px); opacity: 0; } 30% { opacity: 1; } 70% { opacity: 1; } to { transform: translateY(60px); opacity: 0; } }
-
-/* ---------- Steps ---------- */
-.steps, .invite { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 22px; }
-.steps li { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; gap: 24px; font-size: 40px; line-height: 1.25; }
-.steps .n { font-size: 44px; font-weight: 800; color: var(--citron-ink); }
-.steps li.current span:last-child { font-weight: 600; }
+/* ---------- Stay in lift, and the invitation ---------- */
+.invite { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 22px; }
+.passage { margin-top: 52px; max-width: 1632px; font-size: 54px; line-height: 1.52; font-weight: 500; letter-spacing: -.01em; }
+mark[data-step] { display: inline; opacity: 1; transform: none; background: transparent; color: inherit; padding: .04em .1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .5s ease; }
+mark[data-step].shown { background: var(--citron); color: var(--on-citron); }
+.passage-by { margin-top: 32px; font-size: 28px; font-weight: 600; color: var(--muted); }
 .invite { gap: 44px; margin-top: 72px; max-width: 1300px; }
 .invite li { padding-left: 36px; border-left: 8px solid var(--citron); }
 .invite b { display: block; font-size: 52px; letter-spacing: -.02em; }
-.invite span { display: block; font-size: 34px; color: var(--muted); margin-top: 6px; }
 
 /* ---------- Arise ---------- */
-.arise-art .rising line { stroke: color-mix(in srgb, var(--citron) 22%, transparent); }
 
 /* ---------- Close ---------- */
-#close .close-quote { margin-top: auto; margin-bottom: 40px; }
-#close .big-quote p { font-size: 130px; color: var(--white); text-shadow: 0 6px 40px var(--shade); }
+.savior { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+#close::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, color-mix(in srgb, var(--night) 82%, transparent), color-mix(in srgb, var(--night) 45%, transparent) 22%, transparent 42%); }
+#close .close-quote { z-index: 1; margin-top: auto; margin-bottom: 0; }
+#close .big-quote p { font-size: 104px; color: var(--white); text-shadow: 0 4px 30px var(--shade); }
 #close .big-quote cite { color: var(--white); }
+.art-credit { position: absolute; z-index: 1; right: 40px; bottom: 30px; font-size: 22px; color: var(--white); opacity: .85; }
 
 /* ---------- The glider that flies through the deck ---------- */
 .flight { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
@@ -183,8 +157,6 @@ blockquote { margin: 0; }
 .flight-glider use { fill: var(--ink); opacity: .9; animation: bob 4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
 .flight.dark .flight-glider use { fill: var(--on-night); }
 @keyframes bob { from { transform: translateY(-6px) rotate(-1.5deg); } to { transform: translateY(6px) rotate(1.5deg); } }
-.flight-trail { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 2 14; stroke-linecap: round; opacity: .3; color: var(--ink); transition: d 2.2s cubic-bezier(.45, .05, .25, 1); }
-.flight.dark .flight-trail { color: var(--on-night); }
 
 /* ---------- Controls ---------- */
 .controls {

@@ -333,6 +333,23 @@
     }
     line.textContent = `${result.total} ${result.total === 1 ? 'response' : 'responses'} \u00b7 ${result.revealed ? 'results revealed' : result.open ? 'voting open' : 'voting closed'}`;
   }
+  // <form data-poll-split>: "busy, tired and hopeful" counts as three words.
+  function splitWords(result) {
+    const words = new Map();
+    for (const entry of result.words || []) {
+      if (entry.hidden) continue;
+      for (const part of String(entry.text).split(/\s*(?:[,;/&+]|\band\b)\s*/i)) {
+        const text = part.replace(/^[\s.!?]+|[\s.!?]+$/g, '');
+        const key = text.toLowerCase();
+        if (!key) continue;
+        const word = words.get(key) || { key, text, count: 0 };
+        word.count += entry.count;
+        words.set(key, word);
+      }
+    }
+    return { ...result, words: [...words.values()].sort((a, b) => b.count - a.count) };
+  }
+
   function paint(form, result) {
     countLine(form, result);
     if (hideUntilReveal && !result.revealed) { form.querySelector(':scope > .lp-results')?.remove(); return; }
@@ -343,7 +360,7 @@
         form.insertBefore(box, form.querySelector(':scope > .lp-count'));
       }
       if (typeof window.stat121TextResults === 'function') {
-        window.stat121TextResults(box, result);
+        window.stat121TextResults(box, form.hasAttribute('data-poll-split') ? splitWords(result) : result);
         box.classList.add('lp-results');
       }
       return;

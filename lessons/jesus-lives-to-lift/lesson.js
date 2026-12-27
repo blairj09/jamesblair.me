@@ -15,7 +15,6 @@
   const bar = document.querySelector('.progress span');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('jesus-lives-to-lift-deck') : null;
-  const SVG = 'http://www.w3.org/2000/svg';
 
   const state = { index: 0, step: 0 };
   let entered = -1;
@@ -23,12 +22,6 @@
   const stepCount = (slide) => {
     if (slide.dataset.steps) return Number(slide.dataset.steps);
     return [...slide.querySelectorAll('[data-step]')].reduce((m, el) => Math.max(m, Number(el.dataset.step)), 0);
-  };
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const svgEl = (name, attrs) => {
-    const node = document.createElementNS(SVG, name);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    return node;
   };
 
   /* ---------- Rendering ---------- */
@@ -86,7 +79,6 @@
      drifting down through the hard questions, climbing through the invitation. */
   const flight = document.querySelector('.flight');
   const flightGlider = flight?.querySelector('.flight-glider');
-  const flightTrail = flight?.querySelector('.flight-trail');
   let lastPoint = null;
   function fly(slide) {
     if (!flight) return;
@@ -95,7 +87,6 @@
     const x = 1500 + (state.index / (slides.length - 1)) * 280;
     const y = 330 - alt * 270;
     const from = lastPoint || { x: x - 260, y: y + 40 };
-    const climbing = y < from.y;
     flight.classList.toggle('dark', slide.classList.contains('t-dark'));
     flight.classList.add('on');
     const tilt = Math.max(-14, Math.min(14, (y - from.y) / 6));
@@ -105,8 +96,6 @@
       flightGlider.style.transition = '';
       flightGlider.style.transform = `translate(${x}px, ${y}px) rotate(${90 + tilt}deg)`;
     }));
-    const midY = climbing ? Math.min(from.y, y) - 30 : Math.max(from.y, y) + 30;
-    flightTrail.setAttribute('d', `M${from.x - 220} ${from.y + 10} Q${(from.x + x) / 2} ${midY} ${x - 80} ${y}`);
     lastPoint = { x, y };
   }
 
@@ -158,25 +147,6 @@
       };
     })(),
 
-    // Rising and falling chevrons behind the two gliders.
-    columns: {
-      enter(slide) {
-        for (const group of slide.querySelectorAll('.col-arrows')) {
-          if (group.childElementCount) continue;
-          const up = group.classList.contains('up');
-          for (let col = 0; col < 4; col++) {
-            for (let row = 0; row < 3; row++) {
-              const x = 120 + col * 120, y = 180 + row * 120 + (col % 2) * 40;
-              const d = up ? `M${x - 22} ${y + 12} L${x} ${y - 10} L${x + 22} ${y + 12}` : `M${x - 22} ${y - 12} L${x} ${y + 10} L${x + 22} ${y - 12}`;
-              const path = svgEl('path', { d });
-              path.style.animationDelay = `${-(row * .8 + col * .3)}s`;
-              group.append(path);
-            }
-          }
-        }
-      }
-    },
-
     clip: (() => {
       // Each clip slide plays its own short file (data-src), cut from the talk. data-talk says where it sits in the talk.
       function setup(slide) {
@@ -184,18 +154,28 @@
         if (video.dataset.ready) return video;
         video.dataset.ready = '1';
         const hint = slide.querySelector('.clip-hint');
-        hint.textContent = `Press Next to play · ${slide.dataset.talk} in the talk`;
+        hint.textContent = `${'autoplay' in slide.dataset ? 'Click' : 'Press Next'} to play · ${slide.dataset.talk} in the talk`;
         video.muted = presenting; // Sound plays from the audience window only.
-        video.addEventListener('error', () => { hint.textContent = `Video not loaded. This clip is ${slide.dataset.talk} in the talk.`; });
+        video.addEventListener('playing', () => { slide.classList.remove('failed'); slide.classList.add('playing'); });
+        video.addEventListener('error', () => { slide.classList.add('failed'); hint.textContent = `Video not loaded. This clip is ${slide.dataset.talk} in the talk.`; });
         video.addEventListener('ended', () => slide.classList.remove('playing'));
         video.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
         video.src = slide.dataset.src;
         return video;
       }
       return {
-        enter(slide) { setup(slide); },
+        enter(slide) {
+          const video = setup(slide);
+          if (!('autoplay' in slide.dataset)) return;
+          video.currentTime = 0;
+          slide.classList.remove('failed');
+          slide.classList.add('playing');
+          // If the browser blocks autoplay, show the title card. A click plays it.
+          video.play().catch((error) => { if (error.name === 'NotAllowedError') slide.classList.add('failed'); });
+        },
         step(slide, step) {
           const video = setup(slide);
+          if ('autoplay' in slide.dataset) return;
           if (step >= 1) {
             if (video.ended) video.currentTime = 0;
             slide.classList.add('playing');

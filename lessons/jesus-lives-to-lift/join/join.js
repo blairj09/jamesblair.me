@@ -45,7 +45,7 @@
 
   function ask(poll) {
     shown = 'ask';
-    const input = el('input', { type: 'text', maxLength: MAX, autocomplete: 'off', enterKeyHint: 'send', placeholder: 'A word or two', required: true });
+    const input = el('input', { type: 'text', maxLength: MAX, autocomplete: 'off', enterKeyHint: 'send', placeholder: 'A few words, with commas', required: true });
     input.setAttribute('aria-label', poll.question);
     const count = el('p', { className: 'count', textContent: `0 / ${MAX}` });
     const error = el('p', { className: 'error', role: 'alert' });
