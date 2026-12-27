@@ -304,8 +304,8 @@
   }
 
   /* ---------- Starting live questions ----------
-     Only James's signed-in browser (/admin/ passkey) sees this button. It makes a fresh set of
-     polls and a room, then reopens the deck with them. Everyone else sees nothing. */
+     Only a browser signed in at /admin/ can use this. It makes a fresh set of
+     polls and a room, then reopens the deck with them. */
   async function offerStart() {
     const button = document.querySelector('[data-start]');
     if (!button || presenting) return;
@@ -317,7 +317,15 @@
       return data;
     });
     const { signedIn } = await api('session').catch(() => ({}));
-    if (!signedIn) return;
+    if (!signedIn) {
+      // With a room but no sign-in, phones would wait forever. Say so where the presenter can see it.
+      if (!room) return;
+      button.textContent = 'Sign in to run the questions';
+      button.hidden = false;
+      document.body.classList.add('needs-signin');
+      button.addEventListener('click', () => location.assign(`/admin/?next=${encodeURIComponent(location.pathname + location.search)}`));
+      return;
+    }
     const label = room ? 'New live questions' : 'Start live questions';
     button.textContent = label;
     button.hidden = false;
