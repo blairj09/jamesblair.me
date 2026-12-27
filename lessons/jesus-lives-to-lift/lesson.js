@@ -303,6 +303,41 @@
     }
   }
 
+  /* ---------- Starting live questions ----------
+     Only James's signed-in browser (/admin/ passkey) sees this button. It makes a fresh set of
+     polls and a room, then reopens the deck with them. Everyone else sees nothing. */
+  async function offerStart() {
+    const button = document.querySelector('[data-start]');
+    if (!button || presenting) return;
+    const api = (action, body) => fetch(`/api/poll-admin/?action=${action}`, body && {
+      method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    }).then(async (response) => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Try again');
+      return data;
+    });
+    const { signedIn } = await api('session').catch(() => ({}));
+    if (!signedIn) return;
+    const label = room ? 'New live questions' : 'Start live questions';
+    button.textContent = label;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      button.textContent = 'Starting…';
+      try {
+        const polls = [...document.querySelectorAll('.poll-slide')].map((slide) => {
+          const form = slide.querySelector('[data-poll]');
+          return { slide: slide.id, type: 'text', question: form.dataset.pollQuestion, display: form.dataset.pollDisplay };
+        });
+        const made = await api('deck-start', { title: slides[0].dataset.title, polls });
+        location.assign(`${location.pathname}?room=${made.room}`);
+      } catch (error) {
+        button.textContent = error.message;
+        setTimeout(() => { button.textContent = label; button.disabled = false; }, 4000);
+      }
+    });
+  }
+
   /* ---------- Scaling ---------- */
   function fit() {
     if (presenting) {
@@ -429,6 +464,7 @@
   fit();
   render({ broadcast: false });
   if (!presenting) document.querySelectorAll('.clip-slide').forEach(hooks.clip.prepare);
+  offerStart();
   if (document.readyState === 'complete') showJoinCodes();
   else addEventListener('load', showJoinCodes);
   if (presenting && channel) channel.postMessage({ hello: true, index: state.index, step: 0 });

@@ -198,6 +198,36 @@ const links = (room) => {
   return { student, projector: student + '&view=projector', presenter: origin + '/api/poll-presenter/?room=' + room };
 };
 
+async function createPoll(value) {
+  const id = randomBytes(12).toString('hex');
+  const payload = { id, ...value, open: false, revealed: false, createdAt: Date.now(),
+    expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), hostHash: hash(randomBytes(32).toString('hex')) };
+  const result = JSON.parse(await redis(['EVAL', POLL_SCRIPT, 1, 'stat121:poll:' + id, 'create', JSON.stringify(payload), '', '', ttl, Date.now()]));
+  return result.error ? null : id;
+}
+
+async function createRoom(title, polls) {
+  const id = randomBytes(12).toString('hex');
+  const room = { id, title, polls, expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
+    hostHash: hash(randomBytes(32).toString('hex')) };
+  const created = await redis(['EVAL',
+    `if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+    redis.call('HSET', KEYS[1], 'room', ARGV[1], 'current', '')
+    redis.call('EXPIRE', KEYS[1], ARGV[2])
+    local room = cjson.decode(ARGV[1])
+    for _, pollId in ipairs(room.polls) do
+      local raw = redis.call('HGET', 'stat121:poll:' .. pollId, 'meta')
+      if raw then
+        local poll = cjson.decode(raw)
+        poll.room = room.id
+        redis.call('HSET', 'stat121:poll:' .. pollId, 'meta', cjson.encode(poll))
+      end
+    end
+    return 1`,
+    1, 'stat121:room:' + id, JSON.stringify(room), ttl]);
+  return created === 1 ? id : null;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -249,11 +279,8 @@ export default async function handler(req, res) {
     if (action === 'create') {
       const shape = pollShape(input);
       if (shape.error) return fail(400, shape.error);
-      const id = randomBytes(12).toString('hex');
-      const payload = { id, ...shape.value, open: false, revealed: false, createdAt: Date.now(),
-        expiresAt: new Date(Date.now() + ttl * 1000).toISOString(), hostHash: hash(randomBytes(32).toString('hex')) };
-      const result = JSON.parse(await redis(['EVAL', POLL_SCRIPT, 1, 'stat121:poll:' + id, 'create', JSON.stringify(payload), '', '', ttl, Date.now()]));
-      if (result.error) return fail(503, 'Please try creating the poll again.');
+      const id = await createPoll(shape.value);
+      if (!id) return fail(503, 'Please try creating the poll again.');
       return res.status(201).json({ id });
     }
     if (action === 'room-create') {
@@ -263,26 +290,32 @@ export default async function handler(req, res) {
           polls.some((id) => typeof id !== 'string' || !idPattern.test(id)) || new Set(polls).size !== polls.length) {
         return fail(400, 'Give the room a title and pick at least one poll.');
       }
-      const id = randomBytes(12).toString('hex');
-      const room = { id, title, polls, expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
-        hostHash: hash(randomBytes(32).toString('hex')) };
-      const created = await redis(['EVAL',
-        `if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
-        redis.call('HSET', KEYS[1], 'room', ARGV[1], 'current', '')
-        redis.call('EXPIRE', KEYS[1], ARGV[2])
-        local room = cjson.decode(ARGV[1])
-        for _, pollId in ipairs(room.polls) do
-          local raw = redis.call('HGET', 'stat121:poll:' .. pollId, 'meta')
-          if raw then
-            local poll = cjson.decode(raw)
-            poll.room = room.id
-            redis.call('HSET', 'stat121:poll:' .. pollId, 'meta', cjson.encode(poll))
-          end
-        end
-        return 1`,
-        1, 'stat121:room:' + id, JSON.stringify(room), ttl]);
-      if (created !== 1) return fail(503, 'Please try creating the room again.');
+      const id = await createRoom(title, polls);
+      if (!id) return fail(503, 'Please try creating the room again.');
       return res.status(201).json({ id, ...links(id) });
+    }
+    // Start a fresh live room for a public deck, straight from the deck while signed in.
+    // Same result as `node scripts/live-deck.mjs start`, without the admin key.
+    if (action === 'deck-start') {
+      const title = typeof input.title === 'string' ? input.title.trim() : '';
+      const polls = Array.isArray(input.polls) ? input.polls : [];
+      const shapes = polls.map((poll) => pollShape(poll && typeof poll === 'object' ? poll : {}));
+      if (!title || title.length > 100 || !polls.length || polls.length > 25 || shapes.some((shape) => shape.error) ||
+          polls.some((poll) => typeof poll.slide !== 'string' || !/^[a-z0-9-]{1,50}$/.test(poll.slide)) ||
+          new Set(polls.map((poll) => poll.slide)).size !== polls.length) {
+        return fail(400, 'This deck has no polls to start, or one is not valid.');
+      }
+      const config = {};
+      for (const [i, poll] of polls.entries()) {
+        const cloud = shapes[i].value.type === 'text' && poll.display === 'cloud' ? { display: 'cloud' } : {};
+        const id = await createPoll({ ...shapes[i].value, ...cloud });
+        if (!id) return fail(503, 'Please try starting the deck again.');
+        config[poll.slide] = id;
+      }
+      const room = await createRoom(title, Object.values(config));
+      if (!room) return fail(503, 'Please try starting the deck again.');
+      await redis(['SET', 'stat121:presenter:' + room, JSON.stringify(config), 'EX', ttl]);
+      return res.status(201).json({ room });
     }
     if (action === 'room') {
       if (typeof input.room !== 'string' || !idPattern.test(input.room) ||
