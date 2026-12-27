@@ -85,7 +85,7 @@
     const alt = Number(slide.dataset.alt);
     if (!slide.dataset.alt || Number.isNaN(alt)) { flight.classList.remove('on'); lastPoint = null; return; }
     const x = 1500 + (state.index / (slides.length - 1)) * 280;
-    const y = 330 - alt * 270;
+    const y = 200 - alt * 150;
     const from = lastPoint || { x: x - 260, y: y + 40 };
     flight.classList.toggle('dark', slide.classList.contains('t-dark'));
     flight.classList.add('on');
@@ -114,9 +114,18 @@
       }
     },
 
-    // Word cloud slides: Next starts a countdown. At zero the live poll closes and reveals.
+    // Word cloud slides: Next starts a countdown. At zero, or on Next again, the live poll
+    // closes and reveals. Step 2 is the revealed cloud, so coming back later still shows it.
     poll: (() => {
       const timers = new Map();
+      const done = new Set();
+      const show = (slide) => {
+        stop(slide);
+        done.add(slide);
+        slide.classList.remove('timing');
+        slide.classList.add('revealed');
+        window.livePolls?.reveal?.();
+      };
       const stop = (slide) => { clearInterval(timers.get(slide)); timers.delete(slide); };
       return {
         enter(slide) { stop(slide); slide.classList.remove('timing', 'revealed'); },
@@ -126,7 +135,8 @@
           const num = slide.querySelector('.cd-num');
           const ring = slide.querySelector('.cd-ring');
           if (step < 1) { stop(slide); slide.classList.remove('timing', 'revealed'); num.textContent = total; ring.style.strokeDashoffset = 0; return; }
-          if (timers.has(slide) || slide.classList.contains('revealed')) return;
+          if (step >= 2 || done.has(slide)) { show(slide); return; }
+          if (timers.has(slide)) return;
           const end = performance.now() + total * 1000;
           slide.classList.add('timing');
           const tick = () => {
@@ -134,11 +144,7 @@
             num.textContent = Math.ceil(left);
             ring.style.strokeDashoffset = String(100 - (left / total) * 100);
             box.classList.toggle('last', left <= 5);
-            if (left <= 0) {
-              stop(slide);
-              slide.classList.replace('timing', 'revealed');
-              window.livePolls?.reveal?.();
-            }
+            if (left <= 0) { stop(slide); state.step = 2; render(); }
           };
           tick();
           timers.set(slide, setInterval(tick, 100));
@@ -160,6 +166,13 @@
         video.addEventListener('error', () => { slide.classList.add('failed'); hint.textContent = `Video not loaded. This clip is ${slide.dataset.talk} in the talk.`; });
         video.addEventListener('ended', () => slide.classList.remove('playing'));
         video.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
+        // A quiet ring in the corner fills as the clip plays.
+        const ring = slide.querySelector('.clip-ring .elapsed');
+        const progress = () => {
+          ring.style.strokeDashoffset = String(100 - (video.duration ? video.currentTime / video.duration : 0) * 100);
+          if (!video.paused && !video.ended) requestAnimationFrame(progress);
+        };
+        for (const type of ['playing', 'pause', 'seeked', 'ended']) video.addEventListener(type, progress);
         video.src = slide.dataset.src;
         return video;
       }
@@ -194,6 +207,37 @@
       };
     })()
   };
+
+  /* ---------- Word cloud sizing ----------
+     live-deck.js draws the words. This picks the largest type size that fits the slide,
+     however many answers come in, and lifts each new word into place. */
+  function fitCloud(box) {
+    let low = 8;
+    let high = 64;
+    while (high - low > 1) {
+      const size = (low + high) / 2;
+      box.style.fontSize = `${size}px`;
+      if (box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth) low = size;
+      else high = size;
+    }
+    box.style.fontSize = `${low}px`;
+  }
+  function watchClouds() {
+    for (const form of document.querySelectorAll('.poll-slide form')) {
+      new MutationObserver(() => {
+        const box = form.querySelector('.lp-results.word-cloud');
+        if (!box) return;
+        fitCloud(box);
+        [...box.querySelectorAll('[data-word]:not([data-seen])')].forEach((word, i) => {
+          word.dataset.seen = '';
+          if (reduceMotion) return;
+          word.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 900, delay: Math.min(i * 70, 1400), easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+        });
+      }).observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    document.fonts?.ready.then(() => document.querySelectorAll('.lp-results.word-cloud').forEach(fitCloud));
+  }
 
   /* ---------- Join QR codes (shown when the deck runs with ?room=) ---------- */
   function showJoinCodes() {
@@ -325,6 +369,7 @@
   const startIndex = slides.findIndex((s) => `#${s.id}` === location.hash);
   state.index = startIndex >= 0 ? startIndex : 0;
   if (presenting) setupPresenter();
+  watchClouds();
   fit();
   render({ broadcast: false });
   if (document.readyState === 'complete') showJoinCodes();

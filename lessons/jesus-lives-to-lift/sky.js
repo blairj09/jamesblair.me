@@ -1,6 +1,6 @@
 /*
  * Painted sky for the lesson deck: layered ridges with atmospheric haze, lit cumulus
- * clouds, a thermal full of rising motes, and real 3D sailplanes that bank and circle
+ * clouds, a soft glow where the thermal rises, and real 3D sailplanes that bank and circle
  * up through it. Everything is drawn on one canvas per slide.
  *
  *   const sky = LiftSky.mount(canvas, { scene: 'lift' | 'sink' | 'dusk' });
@@ -32,7 +32,7 @@
       sun: { x: 1560, y: 860, color: '#fff1cf', glow: '#ffcf8a' },
       cloudLit: '#fffaf0', cloudShade: '#8d9db0', cloudRim: '#ffe3b5',
       ridges: ['#7d8fa3', '#5d6f82', '#3f5062', '#26323e', '#141b22'],
-      haze: '#e9cfa5', mote: '#fff2d2',
+      haze: '#e9cfa5', glow: '#fff2d2',
       glider: { lit: [246, 243, 236], shade: [104, 118, 136], dark: [38, 46, 56] }
     },
     sink: {
@@ -40,7 +40,7 @@
       sun: { x: 300, y: 980, color: '#d9c2a0', glow: '#8d7a66' },
       cloudLit: '#c6ccd3', cloudShade: '#3d4a58', cloudRim: '#d8cbb8',
       ridges: ['#4b5866', '#38444f', '#28323c', '#1a2229', '#0e1318'],
-      haze: '#6d7780', mote: '#b9c7d6',
+      haze: '#6d7780', glow: '#b9c7d6',
       glider: { lit: [214, 219, 226], shade: [72, 84, 98], dark: [24, 30, 37] }
     }
   };
@@ -310,11 +310,6 @@
         { s: cloudSprite(p, seed + 4, 360, 140), x: 1780, y: 420, drift: 6, depth: .35 }
       ];
 
-    // Motes rising in the thermal (or falling, in sink).
-    const motes = Array.from({ length: 140 }, () => ({
-      a: rand() * TAU, r: Math.sqrt(rand()) * 260, z: rand(), s: .6 + rand() * 1.8, w: .4 + rand() * .8, tw: rand() * TAU
-    }));
-
     const cam = { cx: W / 2, cy: H / 2, f: 3600, z: 0 };
     const zAt = (y, depth) => (cam.cy - y) * depth / cam.f;
     const light = v.norm(scene === 'sink' ? [-.7, .3, .5] : [.6, .5, .55]);
@@ -329,24 +324,13 @@
       ctx.drawImage(back, 0, 0);
       // Thermal glow.
       const tg = ctx.createRadialGradient(thermalX, 560, 0, thermalX, 560, 380);
-      tg.addColorStop(0, rgb(hex(p.mote), scene === 'sink' ? 0 : .08 + .03 * Math.sin(t * .7)));
-      tg.addColorStop(1, rgb(hex(p.mote), 0));
+      tg.addColorStop(0, rgb(hex(p.glow), scene === 'sink' ? 0 : .08 + .03 * Math.sin(t * .7)));
+      tg.addColorStop(1, rgb(hex(p.glow), 0));
       ctx.fillStyle = tg;
       ctx.fillRect(0, 0, W, H);
       for (const c of clouds) {
         const x = c.x + Math.sin(t * .02 * c.drift) * 40 * c.depth;
         ctx.drawImage(c.s.canvas, x - c.s.pad, c.y - c.s.pad);
-      }
-      // Motes.
-      for (const m of motes) {
-        const life = scene === 'sink' ? (m.z + t * .06 * m.w) % 1 : (m.z + t * .05 * m.w) % 1;
-        const y = scene === 'sink' ? mix(-40, 1000, life) : mix(1000, 260, life);
-        const a = m.a + t * .25 * m.w;
-        const x = (scene === 'sink' ? 700 : thermalX) + Math.cos(a) * m.r * (scene === 'sink' ? 2.6 : 1) + Math.sin(t * .3 + m.tw) * 8;
-        const fade = Math.min(1, life / .15, (1 - life) / .2) * (.55 + .45 * Math.sin(t * 2 + m.tw));
-        ctx.fillStyle = rgb(hex(p.mote), Math.max(0, fade) * (scene === 'sink' ? .35 : .7));
-        if (scene === 'sink') ctx.fillRect(x, y, 1.2, 14 * m.w);
-        else { ctx.beginPath(); ctx.arc(x, y, m.s, 0, TAU); ctx.fill(); }
       }
       // Gliders.
       if (scene === 'sink') {

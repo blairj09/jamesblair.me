@@ -68,13 +68,6 @@ em[data-step].shown { opacity: 1; color: var(--citron); }
 .sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky-shade { position: absolute; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--night) 62%, transparent) 0%, color-mix(in srgb, var(--night) 25%, transparent) 38%, transparent 60%); }
 .cover-copy, .big-quote, .join-card { z-index: 1; }
-.cumulus { filter: drop-shadow(0 18px 30px var(--shade)); }
-@keyframes drift { from { transform: translate(1380px, 150px); } to { transform: translate(1330px, 146px); } }
-
-.thermal { animation: breathe 7s ease-in-out infinite alternate; transform-origin: 1380px 640px; }
-@keyframes breathe { from { opacity: .7; transform: scaleX(.92); } to { opacity: 1; transform: scaleX(1.06); } }
-.rising line { stroke: color-mix(in srgb, var(--white) 38%, transparent); stroke-width: 3; stroke-linecap: round; }
-.gliders use { fill: var(--ink); }
 .cover-copy { position: relative; margin-top: auto; margin-bottom: 40px; max-width: 1000px; }
 #cover h1 { font-size: 150px; color: var(--white); text-shadow: 0 6px 40px var(--shade); }
 .cover-sub { margin-top: 28px; font-size: 34px; font-weight: 500; color: color-mix(in srgb, var(--white) 90%, transparent); }
@@ -91,10 +84,24 @@ em[data-step].shown { opacity: 1; color: var(--citron); }
 .poll-slide form { border: 0; margin: 0; padding: 0; flex: 1; display: flex; flex-direction: column; min-height: 0; font-size: 34px; }
 .poll-slide legend { padding: 0; }
 .poll-slide h2 { font-size: 84px; max-width: 1240px; }
-.poll-slide .lp-results { flex: 1; margin-top: 40px; }
-.poll-slide .lp-results.word-cloud { align-content: center; gap: .1em .55em; }
+.poll-slide .lp-results { flex: 1; min-height: 0; margin-top: 32px; }
+.poll-slide .lp-results.word-cloud { align-content: center; gap: .08em .5em; line-height: 1.08; padding: 0; letter-spacing: -.025em; }
+/* lesson.js sizes the whole cloud to the slide, so words can't animate their own size. */
+.poll-slide .lp-results.word-cloud span { transition: none; max-width: 100%; text-align: center; }
+/* Once the cloud is up, the question steps back and the QR code leaves. */
+.poll-slide.revealed { padding: 96px 144px 72px; }
+.poll-slide.revealed h2 { font-size: 56px; max-width: 1180px; }
+.poll-slide.revealed .join-card { display: none; }
+/* The join card is already on the slide, and the poll controls only show when the mouse moves. */
+.lp-corner { display: none !important; }
+.lp-bar { opacity: 0; transition: opacity .3s ease; }
+body.show-ui .lp-bar, .lp-bar:focus-within { opacity: 1; }
+body:has(.lp-bar) .controls { right: auto; left: 16px; }
 .poll-slide .lp-count { margin-top: auto; font-size: 24px; color: var(--muted); }
 .poll-slide .join-card { top: 50%; bottom: auto; transform: translateY(-50%); }
+
+.poll-slide.timing .lp-count { margin-left: 190px; }
+.poll-slide.revealed .lp-count { display: none; }
 
 /* Countdown: Next starts it, and the cloud appears at zero. */
 .countdown { position: absolute; left: 144px; bottom: 110px; width: 150px; height: 150px; display: grid; place-items: center; opacity: 0; transform: scale(.9); transition: opacity .4s ease, transform .4s var(--ease); }
@@ -114,9 +121,10 @@ blockquote { margin: 0; }
 .quote--small { margin-top: auto; border-color: var(--ink); }
 .quote--small p { font-size: 38px; }
 .statement { justify-content: center; }
-.big-quote { position: relative; max-width: 1500px; }
-.big-quote p { font-size: 88px; line-height: 1.12; font-weight: 700; letter-spacing: -.03em; }
-.big-quote--long p { font-size: 70px; line-height: 1.24; }
+.big-quote { position: relative; max-width: 1632px; }
+.big-quote p { font-size: 104px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
+.big-quote--xl p { font-size: 136px; line-height: 1.04; letter-spacing: -.04em; }
+.big-quote--long p { font-size: 74px; line-height: 1.22; }
 .t-dark .big-quote em { transition: color .6s ease, opacity .6s ease; }
 
 /* ---------- Clips ---------- */
@@ -127,20 +135,21 @@ blockquote { margin: 0; }
 .clip-slide.playing .clip-cover { opacity: 0; pointer-events: none; }
 .clip-slide[data-autoplay] .clip-cover { opacity: 0; pointer-events: none; transition: none; }
 .clip-slide[data-autoplay].failed .clip-cover { opacity: 1; }
+.clip-ring { position: absolute; right: 44px; bottom: 44px; width: 60px; height: 60px; transform: rotate(-90deg); fill: none; stroke: color-mix(in srgb, var(--white) 28%, transparent); stroke-width: 4; opacity: 0; transition: opacity .6s ease; filter: drop-shadow(0 0 4px var(--shade)); }
+.clip-ring .elapsed { stroke: var(--white); stroke-dasharray: 100 100; stroke-dashoffset: 100; }
+.clip-slide.playing .clip-ring { opacity: .75; }
 .clip-cover h2 { font-size: 110px; }
 .clip-hint { margin-top: 28px; font-size: 30px; color: var(--on-night-muted); }
 
 /* ---------- Stay in lift, and the invitation ---------- */
 .invite { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 22px; }
 .passage { margin-top: 52px; max-width: 1632px; font-size: 54px; line-height: 1.52; font-weight: 500; letter-spacing: -.01em; }
-mark[data-step] { display: inline; opacity: 1; transform: none; background: transparent; color: inherit; padding: .04em .1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .5s ease; }
+mark[data-step] { display: inline; opacity: 1; transform: none; background: transparent; color: inherit; padding: .04em 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .5s ease; }
 mark[data-step].shown { background: var(--citron); color: var(--on-citron); }
 .passage-by { margin-top: 32px; font-size: 28px; font-weight: 600; color: var(--muted); }
 .invite { gap: 44px; margin-top: 72px; max-width: 1300px; }
 .invite li { padding-left: 36px; border-left: 8px solid var(--citron); }
 .invite b { display: block; font-size: 52px; letter-spacing: -.02em; }
-
-/* ---------- Arise ---------- */
 
 /* ---------- Close ---------- */
 .savior { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
@@ -191,9 +200,6 @@ body.presenting .viewport, body.presenting .controls, body.presenting .progress 
 .pv-next { flex: 1; text-align: right; font-size: 18px; color: var(--on-night-muted); }
 .pv-btn { border: 1px solid var(--night-line); background: var(--night); color: inherit; padding: 12px 20px; border-radius: 4px; cursor: pointer; font-size: 18px; }
 .pv-btn--go { background: var(--citron); color: var(--ink); border-color: var(--citron); font-weight: 700; }
-
-/* ---------- Reduced motion ---------- */
-@media (prefers-reduced-motion: reduce) {
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
