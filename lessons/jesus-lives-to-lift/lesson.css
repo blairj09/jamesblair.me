@@ -61,8 +61,6 @@ em { font-style: normal; }
 .slide.is-active .in { animation: rise .8s var(--ease) both; animation-delay: calc(150ms + var(--i, 0) * 110ms); }
 [data-step] { opacity: 0; transform: translateY(22px); transition: opacity .55s ease, transform .55s var(--ease); }
 [data-step].shown { opacity: 1; transform: none; }
-em[data-step] { display: inline; transform: none; opacity: .25; }
-em[data-step].shown { opacity: 1; color: var(--citron); }
 
 /* ---------- Sky (cover) ---------- */
 .sky-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -124,7 +122,7 @@ blockquote { margin: 0; }
 .big-quote p { font-size: 104px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
 .big-quote--xl p { font-size: 136px; line-height: 1.04; letter-spacing: -.04em; }
 .big-quote mark { display: inline-block; background: var(--citron); color: var(--on-citron); padding: 0 .1em; margin: .08em 0 0 -.1em; }
-.t-dark .big-quote em { transition: color .6s ease, opacity .6s ease; }
+.t-dark .big-quote em { color: var(--citron); }
 
 /* ---------- Clips ---------- */
 .clip-slide { padding: 0; }
