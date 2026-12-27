@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  
+  <title>Jesus Lives to Lift · Answer</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px 40px; min-height: 100svh; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; }
+    header svg { width: 46px; height: 20px; fill: var(--ink); }
+    .card { margin-top: 6vh; }
+    h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.02em; margin: 0 0 22px; }
+    p { font-size: 18px; line-height: 1.45; color: var(--muted); margin: 0; }
+    form { display: grid; gap: 12px; }
+    input { font-family: inherit; font-size: 22px; font-weight: 500; line-height: 1.2; padding: 16px; border: 2px solid var(--ink); border-radius: 0; background: var(--card); color: var(--ink); width: 100%; }
+    input:focus { outline: 3px solid var(--citron); outline-offset: 2px; }
+    button { font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1; padding: 18px; border: 2px solid var(--ink); background: var(--citron); color: var(--ink); cursor: pointer; }
+    button:disabled { opacity: .5; }
+    .note { font-size: 16px; }
+    .error { color: var(--accent); min-height: 1.4em; font-size: 16px; }
+    .mine { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .mine li { padding: 9px 13px; background: var(--card); border: 1px solid var(--line); font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+    .wait { display: flex; align-items: center; gap: 12px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .2; } }
+    footer { margin-top: auto; padding-top: 40px; font-size: 14px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="-120 -40 240 100" aria-hidden="true"><g transform="rotate(90) scale(.42)"><path d="M-118 -6 Q0 -12 118 -6 L118 -2 Q0 2 -118 -2 Z"/><path d="M-4 -34 Q0 -40 4 -34 L3 48 L-3 48 Z"/><path d="M-26 44 L26 44 L26 49 L-26 49 Z"/></g></svg>
+    <span>Jesus Lives to Lift</span>
+  </header>
+  <section class="card" id="view" aria-live="polite">
+    <p class="wait"><span class="dot"></span>Connecting…</p>
+  </section>
+  <footer>Answers are anonymous. Keep this page open. The next question shows up here on its own.</footer>
+</main>
+<script src="join.js" defer></script>
+</body>
+</html>

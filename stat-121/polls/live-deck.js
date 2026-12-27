@@ -70,6 +70,10 @@
   const nonce = script?.nonce || '';
   const base = new URL('.', script?.src || location.href);
   const slideSelector = script?.dataset.slides || '.slide[id]';
+  // Decks can send phones to their own join page: data-join="/path/?room={room}".
+  const joinTemplate = script?.dataset.join || '';
+  // data-results="revealed" keeps answers off the slide until the poll is revealed (only the count shows).
+  const hideUntilReveal = script?.dataset.results === 'revealed';
   const idPattern = /^[a-f0-9]{24}$/;
   const params = new URLSearchParams(location.search);
   const room = params.get('room');
@@ -159,7 +163,7 @@
         const result = await api('slide', { slide: requested });
         synced = requested;
         activePoll = result.pollSlug || '';
-        studentLink = result.student;
+        studentLink = joinTemplate.startsWith('/') ? new URL(joinTemplate.replace('{room}', room), location.origin).href : result.student;
         projectorLink = result.projector;
         build();
         lastResult = null;
@@ -329,8 +333,26 @@
     }
     line.textContent = `${result.total} ${result.total === 1 ? 'response' : 'responses'} \u00b7 ${result.revealed ? 'results revealed' : result.open ? 'voting open' : 'voting closed'}`;
   }
+  // <form data-poll-split>: "busy, tired and hopeful" counts as three words.
+  function splitWords(result) {
+    const words = new Map();
+    for (const entry of result.words || []) {
+      if (entry.hidden) continue;
+      for (const part of String(entry.text).split(/\s*(?:[,;/&+]|\band\b)\s*/i)) {
+        const text = part.replace(/^[\s.!?]+|[\s.!?]+$/g, '');
+        const key = text.toLowerCase();
+        if (!key) continue;
+        const word = words.get(key) || { key, text, count: 0 };
+        word.count += entry.count;
+        words.set(key, word);
+      }
+    }
+    return { ...result, words: [...words.values()].sort((a, b) => b.count - a.count) };
+  }
+
   function paint(form, result) {
     countLine(form, result);
+    if (hideUntilReveal && !result.revealed) { form.querySelector(':scope > .lp-results')?.remove(); return; }
     if (result.type === 'text') {
       let box = form.querySelector(':scope > .lp-results');
       if (!box) {
@@ -338,7 +360,7 @@
         form.insertBefore(box, form.querySelector(':scope > .lp-count'));
       }
       if (typeof window.stat121TextResults === 'function') {
-        window.stat121TextResults(box, result);
+        window.stat121TextResults(box, form.hasAttribute('data-poll-split') ? splitWords(result) : result);
         box.classList.add('lp-results');
       }
       return;
@@ -380,7 +402,12 @@
     timer = setTimeout(refresh, 2000);
   }
 
-  window.livePolls = { slide: (id) => { if (id && id !== slideId) setSlide(String(id)); } };
+  window.livePolls = {
+    slide: (id) => { if (id && id !== slideId) setSlide(String(id)); },
+    // Decks can close and reveal the current poll themselves, e.g. when a countdown ends.
+    reveal: () => { if (activePoll && !lastResult?.revealed) control('reveal'); },
+    active: () => Boolean(activePoll)
+  };
   addEventListener('deck:slide', (event) => window.livePolls.slide(event.detail?.id || event.detail));
   addEventListener('hashchange', detect);
   addEventListener('scroll', detect, { passive: true, capture: true });
