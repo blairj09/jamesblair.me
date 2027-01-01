@@ -25,8 +25,8 @@ npm install -g vercel
 
 ### 2. Set Environment Variable
 ```bash
-vercel env add ANTHROPIC_API_KEY
-# Enter your Anthropic API key when prompted
+vercel env add CHAT_OPENROUTER_API_KEY
+# Enter your OpenRouter API key when prompted
 ```
 
 ### 3. Deploy
@@ -80,6 +80,6 @@ Expected costs: ~$2-10/month depending on usage.
 
 ## Monitoring
 
-Monitor your Anthropic API usage at: https://console.anthropic.com/
+Monitor usage at: https://openrouter.ai/activity
 
 Set up billing alerts to avoid unexpected costs.

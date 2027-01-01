@@ -25,21 +25,19 @@ describe('AI site guide on real Redis', { skip: process.env.POLL_TEST_REDIS !== 
   const saved = {};
   before(async () => {
     redis = await redisHarness();
-    for (const name of ['CHAT_ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY', 'CHAT_IP_HOURLY_LIMIT', 'CHAT_DAILY_LIMIT']) saved[name] = process.env[name];
-    process.env.CHAT_ANTHROPIC_API_KEY = 'test-chat-key';
-    delete process.env.ANTHROPIC_API_KEY;
-    // Stand in for the Claude API: record each request, answer with a fixed reply.
+    for (const name of ['CHAT_OPENROUTER_API_KEY', 'OPENROUTER_API_KEY', 'CHAT_IP_HOURLY_LIMIT', 'CHAT_DAILY_LIMIT']) saved[name] = process.env[name];
+    process.env.CHAT_OPENROUTER_API_KEY = 'test-chat-key';
+    delete process.env.OPENROUTER_API_KEY;
+    // Stand in for OpenRouter: record each request, answer with a fixed reply.
     realFetch = globalThis.fetch;
     globalThis.fetch = async (input, init = {}) => {
       const url = typeof input === 'string' ? input : input.url;
-      if (!String(url).startsWith('https://api.anthropic.com/')) return realFetch(input, init);
+      if (!String(url).startsWith('https://openrouter.ai/')) return realFetch(input, init);
       const body = JSON.parse(init.body ?? await input.text());
-      // This SDK version sends the API key as a bearer token.
       const key = new Headers(init.headers ?? input.headers).get('authorization');
       sent.push({ body, key });
       return new Response(JSON.stringify({
-        id: 'msg_test', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn',
-        content: [{ type: 'text', text: `Answer ${sent.length}` }], usage: { input_tokens: 1, output_tokens: 1 },
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: `Answer ${sent.length}` } }],
       }), { headers: { 'Content-Type': 'application/json' } });
     };
   });
@@ -57,15 +55,15 @@ describe('AI site guide on real Redis', { skip: process.env.POLL_TEST_REDIS !== 
     assert.equal(first.status, 200);
     assert.match(first.body.sessionId, /^[A-Za-z0-9_-]{24}$/);
     assert.equal(first.body.remaining, 9);
-    assert.deepEqual(sent[0].body.messages, [{ role: 'user', content: 'Where does James work?' }]);
-    assert.equal(sent[0].body.model, 'claude-haiku-5-5');
+    assert.deepEqual(sent[0].body.messages.slice(1), [{ role: 'user', content: 'Where does James work?' }]);
+    assert.equal(sent[0].body.model, 'anthropic/claude-haiku-5.5');
     assert.equal(sent[0].key, 'Bearer test-chat-key');
-    assert.equal(sent[0].body.temperature, undefined);
+    assert.equal(sent[0].body.provider.data_collection, 'deny');
 
     const second = await ask('And before that?', { sessionId: first.body.sessionId });
     assert.equal(second.body.sessionId, first.body.sessionId);
-    assert.deepEqual(sent[1].body.messages.map((m) => m.role), ['user', 'assistant', 'user']);
-    assert.equal(sent[1].body.messages[1].content, 'Answer 1');
+    assert.deepEqual(sent[1].body.messages.map((m) => m.role), ['system', 'user', 'assistant', 'user']);
+    assert.equal(sent[1].body.messages[2].content, 'Answer 1');
   });
 
   test('a session ends after ten messages', async () => {
@@ -114,7 +112,7 @@ describe('AI site guide without storage', () => {
   test('stays off rather than running without limits', async () => {
     const saved = { ...process.env };
     for (const name of ['UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN']) delete process.env[name];
-    process.env.ANTHROPIC_API_KEY = 'test';
+    process.env.OPENROUTER_API_KEY = 'test';
     try {
       assert.equal((await ask('Hi')).status, 503);
     } finally {

@@ -1,5 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { isSiteAdmin } from './_admin-auth.js';
+import { complete, OpenRouterError } from './_openrouter.js';
 
 // The Writing desk (/writing/desk/). James signs in, sends photos of handwritten pages,
 // gets a transcription back to review, and publishes. Publishing commits the scans and
@@ -7,13 +7,14 @@ import { isSiteAdmin } from './_admin-auth.js';
 //
 // Environment:
 // Sign-in is the shared /admin/ session (passkey or ADMIN_KEY), see api/_admin-auth.js.
-//   ANTHROPIC_API_KEY                      transcription
+//   OPENROUTER_API_KEY                     transcription
+//   WRITING_MODEL (optional)               any OpenRouter model ID that reads images
 //   WRITING_GITHUB_TOKEN                   fine-grained token, Contents read and write on this repo
 //   WRITING_REPO (optional)                defaults to blairj09/jamesblair.me
 // Production commits go to main. Preview deploys commit to their own branch, so testing
 // a change never publishes to the live site.
 
-const MODEL = 'claude-opus-5-5';
+const MODEL = 'anthropic/claude-haiku-5.5';
 const MAX_PAGES = 12;
 
 export const slugify = (title) => String(title).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
@@ -27,14 +28,14 @@ export function postFile({ title, date, pages, texts }) {
   return `---\ntitle: ${oneLine(title).replace(/^"|"$/g, '')}\ndate: ${date}\npages: ${pages.join(', ')}\n---\n${body}\n`;
 }
 
-const PROMPT = `These are photos of handwritten pages from James Blair's notebook, in order. He writes with a fountain pen and his handwriting is hard to read. Transcribe them for his website, where the typed text is shown lined up over the scan, line for line.
+const transcribePrompt = (coordinates) => `These are photos of handwritten pages from James Blair's notebook, in order. He writes with a fountain pen and his handwriting is hard to read. Transcribe them for his website, where the typed text is shown lined up over the scan, line for line.
 
 Rules:
 - Transcribe exactly what he wrote. Do not fix grammar, reword, finish a thought, or add anything. Keep his spelling unless a slip is obvious (a doubled or dropped letter).
 - Leave out words he crossed out.
 - Give one entry in "lines" for every handwritten line, top to bottom, with the words that are on that line. Never merge two handwritten lines or split one.
 - Set "new_paragraph" to true on the first line of each paragraph after the first, and on a line that follows a visible gap.
-- For each line give "box": [left, top, right, bottom], the pixel coordinates in that image of the ink on that line, measured from the image's top left corner. Hug the letters, ignoring ruled lines and margins.
+- For each line give "box": [left, top, right, bottom], ${coordinates} of the ink on that line, measured from the image's top left corner. Hug the letters, ignoring ruled lines and margins.
 - If a line is a title or heading, start its text with "# ". Start bulleted lines with "- " and numbered ones with "1. " as written. Wrap underlined words in *asterisks*.
 - When you are not sure of a word, give your best guess wrapped in double brackets, like [[guess]]. Use this for every word you would not bet on. James reviews these before anything is published. If something cannot be read at all, write [[?]].
 - Return one entry in "pages" for each photo, in the same order.
@@ -95,26 +96,29 @@ export function shapePage(lines, size) {
 }
 
 async function transcribe(images) {
-  const client = new Anthropic();
+  const model = process.env.WRITING_MODEL || MODEL;
+  // Claude is accurate in the image's own pixels. Open-weight vision models, Qwen
+  // above all, are trained to answer on a 0 to 1000 scale whatever the image size.
+  const pixels = model.startsWith('anthropic/');
   const content = [];
   images.forEach((img, i) => {
     content.push({ type: 'text', text: `Page ${i + 1}:` });
-    content.push({ type: 'image', source: { type: 'base64', media_type: img.type, data: img.data } });
+    content.push({ type: 'image_url', image_url: { url: `data:${img.type};base64,${img.data}` } });
   });
-  content.push({ type: 'text', text: PROMPT });
-  const response = await client.beta.messages.create({
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'high', format: { type: 'json_schema', schema: SCHEMA } },
+  content.push({ type: 'text', text: transcribePrompt(pixels ? 'the pixel coordinates in that image' : 'the coordinates, on a scale of 0 to 1000 across and 0 to 1000 down that image,') });
+  const { text, finish } = await complete({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    timeout: 280_000,
+    model,
+    max_tokens: 32000,
+    reasoning: { effort: 'high', exclude: true },
+    response_format: { type: 'json_schema', json_schema: { name: 'transcription', strict: true, schema: SCHEMA } },
     messages: [{ role: 'user', content }],
   });
-  if (response.stop_reason === 'refusal') throw Object.assign(new Error('The transcription was declined. Try again, or type this one by hand.'), { status: 422 });
-  if (response.stop_reason === 'max_tokens') throw Object.assign(new Error('That was too much to transcribe at once. Try fewer pages.'), { status: 413 });
-  const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  if (finish === 'content_filter') throw Object.assign(new Error('The transcription was declined. Try again, or type this one by hand.'), { status: 422 });
+  if (finish === 'length') throw Object.assign(new Error('That was too much to transcribe at once. Try fewer pages.'), { status: 413 });
   const out = JSON.parse(text);
-  const shaped = images.map((img, i) => shapePage(out.pages?.[i]?.lines, imageSize(Buffer.from(img.data, 'base64'))));
+  const shaped = images.map((img, i) => shapePage(out.pages?.[i]?.lines, pixels ? imageSize(Buffer.from(img.data, 'base64')) : [1000, 1000]));
   return { title: String(out.title || '').trim(), pages: shaped.map((p) => p.text), layout: shaped.map((p) => p.boxes) };
 }
 
@@ -180,7 +184,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET' && action === 'session') {
     return res.status(200).json({ signedIn: isSiteAdmin(req), branch: targetBranch(),
-      ready: { transcribe: Boolean(process.env.ANTHROPIC_API_KEY), publish: Boolean(process.env.WRITING_GITHUB_TOKEN) } });
+      ready: { transcribe: Boolean(process.env.OPENROUTER_API_KEY), publish: Boolean(process.env.WRITING_GITHUB_TOKEN) } });
   }
   if (req.method !== 'POST') return fail(405, 'Method not allowed.');
   // Same-origin only. The cookie is SameSite=Strict too.
@@ -192,7 +196,7 @@ export default async function handler(req, res) {
 
   try {
     if (action === 'transcribe') {
-      if (!process.env.ANTHROPIC_API_KEY) return fail(503, 'ANTHROPIC_API_KEY is not set.');
+      if (!process.env.OPENROUTER_API_KEY) return fail(503, 'OPENROUTER_API_KEY is not set.');
       return res.status(200).json(await transcribe(cleanImages(body.pages)));
     }
 
@@ -238,7 +242,7 @@ export default async function handler(req, res) {
     return fail(404, 'Unknown action.');
   } catch (e) {
     console.error('writing desk', e);
-    if (e instanceof Anthropic.APIError) return fail(502, `Transcription failed (${e.status ?? 'network'}). Try again in a minute.`);
+    if (e instanceof OpenRouterError) return fail(502, `Transcription failed (${e.status}). Try again in a minute.`);
     if (e instanceof SyntaxError) return fail(502, 'The transcription came back garbled. Try again.');
     return fail(e.status || 500, e.message || 'Something went wrong.');
   }

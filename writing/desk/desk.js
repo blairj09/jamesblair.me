@@ -36,7 +36,7 @@ async function api(action, body) {
   return data;
 }
 
-// The size Claude Opus 5.5 reads an image at (long edge 2576, 4784 visual tokens of
+// The size current Claude models read an image at (long edge 2576, 4784 visual tokens of
 // 28 x 28 px). Sending pages at or under it means Claude never resizes them, so the
 // line boxes it returns are in this image's own pixels.
 function claudeSize(width, height, maxEdge = 2576, maxTokens = 4784) {
@@ -265,7 +265,7 @@ async function boot() {
   let session;
   try { session = await api('session'); } catch (e) { status(e.message); return; }
   if (!session.signedIn) { show('signin'); return; }
-  const missing = [!session.ready.transcribe && 'transcription (ANTHROPIC_API_KEY)', !session.ready.publish && 'publishing (WRITING_GITHUB_TOKEN)'].filter(Boolean);
+  const missing = [!session.ready.transcribe && 'transcription (OPENROUTER_API_KEY)', !session.ready.publish && 'publishing (WRITING_GITHUB_TOKEN)'].filter(Boolean);
   if (missing.length) status(`Not set up yet: ${missing.join(' and ')}.`);
   const draft = await load();
   if (draft && draft.pages?.length) {
