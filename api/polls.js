@@ -1,6 +1,7 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { DEFAULT_LIMIT, LEADERBOARD_LUA } from './_leaderboard.js';
 import { TEXT_LUA, cleanAnswer } from './_text-answers.js';
+import { checkKey, instructorKeys, isSiteAdmin } from './_admin-auth.js';
 
 const TTL = 7 * 24 * 60 * 60;
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -126,9 +127,15 @@ export function pollShape(input) {
   return { value: { question, options, ...scoring.value } };
 }
 
-function authorized(actual, expected) {
-  if (typeof actual !== 'string' || !expected) return false;
-  return timingSafeEqual(Buffer.from(hash(actual)), Buffer.from(hash(expected)));
+// Creating a poll takes the site admin session (from /admin/, on this site's own
+// pages) or, for scripts, the admin key in an x-poll-admin header. Wrong keys count
+// toward the same lockout as the /admin/ sign-in.
+async function instructorCheck(req) {
+  let originHost = '';
+  try { originHost = new URL(req.headers.origin || '').host; } catch {}
+  if (originHost && originHost === req.headers.host && isSiteAdmin(req)) return 'ok';
+  if (req.headers['x-poll-admin'] === undefined) return 'signin';
+  return checkKey(req, req.headers['x-poll-admin'], instructorKeys());
 }
 
 function bodyOf(req) {
@@ -165,7 +172,7 @@ export default async function handler(req, res) {
   }
   if (!(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) ||
       !(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN) ||
-      !process.env.POLL_ADMIN_KEY) {
+      !instructorKeys().length) {
     return fail(503, 'Class polls are not set up yet. Please contact your instructor.', 'SETUP_REQUIRED');
   }
   const input = req.method === 'GET' ? {} : bodyOf(req);
@@ -183,9 +190,10 @@ export default async function handler(req, res) {
   }
   let payload = input;
   if (create) {
-    if (!authorized(req.headers['x-poll-admin'], process.env.POLL_ADMIN_KEY)) {
-      return fail(401, 'The instructor key is incorrect.');
-    }
+    const checked = await instructorCheck(req);
+    if (checked === 'locked') return fail(429, 'Too many wrong keys. Try again in 15 minutes.');
+    if (checked === 'signin') return fail(401, 'Sign in as the instructor first.', 'SIGN_IN');
+    if (checked !== 'ok') return fail(401, 'The instructor key is incorrect.');
     const shape = pollShape(input);
     if (shape.error) return fail(400, shape.error);
     id = randomBytes(12).toString('hex');

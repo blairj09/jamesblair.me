@@ -4,6 +4,7 @@ import polls from '../../api/polls.js';
 import rooms from '../../api/poll-room.js';
 import presenter from '../../api/poll-presenter.js';
 import adminApi from '../../api/poll-admin.js';
+import siteAdmin from '../../api/admin.js';
 import { redisHarness } from './redis-harness.mjs';
 
 const admin = 'test-instructor-key';
@@ -82,7 +83,7 @@ describe('hosted presenter with any set of review polls', { skip: process.env.PO
     assert.equal(provision.status, 200, JSON.stringify(provision.body));
     const page = await call(presenter, 'GET', null, { query: { room: open.id }, headers: {} });
     assert.match(String(page.body), /Instructor sign-in/);
-    const signin = await call(adminApi, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
+    const signin = await call(siteAdmin, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
     const adminCookie = signin.headers['Set-Cookie'].split(';')[0];
     const run = (action, body) => call(presenter, 'POST', body, { query: { room: open.id, action }, headers: { origin, cookie: adminCookie } });
     assert.equal((await run('slide', { slide: 'words' })).body.pollSlug, 'words');

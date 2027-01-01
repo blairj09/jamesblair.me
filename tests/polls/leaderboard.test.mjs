@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import polls from '../../api/polls.js';
 import rooms from '../../api/poll-room.js';
 import adminApi from '../../api/poll-admin.js';
+import siteAdmin from '../../api/admin.js';
 import { cleanName } from '../../api/_poll-names.js';
 import { pointsFor } from '../../api/_leaderboard.js';
 import { redisHarness } from './redis-harness.mjs';
@@ -117,7 +118,7 @@ describe('review leaderboard on real Redis', { skip: process.env.POLL_TEST_REDIS
   });
   test('admin can rename and remove players and reset scores', async () => {
     const origin = 'https://www.jamesblair.me';
-    const signin = await call(adminApi, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
+    const signin = await call(siteAdmin, 'POST', { key: admin }, { query: { action: 'signin' }, headers: { origin } });
     const cookie = signin.headers['Set-Cookie'].split(';')[0];
     const act = (action, body) => call(adminApi, 'POST', body, { query: { action }, headers: { origin, cookie } });
     const list = await call(adminApi, 'GET', null, { query: { action: 'list' }, headers: { cookie } });

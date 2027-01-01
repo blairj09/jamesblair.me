@@ -19,8 +19,10 @@ with backoff when the connection fails.
    to this project. The integration supplies the Redis environment variables.
 3. Add `POLL_ADMIN_KEY` as a sensitive server-side environment variable for the
    deployment environments you use. Generate a long, random key with a password
-   manager or `openssl rand -hex 24`. Save it in your password manager; enter it
-   only in the instructor form. Students never receive this key.
+   manager or `openssl rand -hex 24`. Save it in your password manager. It is the
+   fallback sign-in at `/admin/` (when `ADMIN_KEY` is not set) and the key that
+   `scripts/live-deck.mjs` sends. Students never receive this key. Ten wrong keys
+   from one address in 15 minutes pause key checks there, on every route.
 4. Redeploy after setting environment variables. The feature is not ready for
    class until these variables are configured and the new code is deployed.
 
@@ -30,8 +32,9 @@ message, not a misleading local-only poll.
 
 ## Run a poll
 
-1. Open **STAT 121 → Live Class Polls**, enter a question and 2–6 unique answers,
-   enter the instructor key, and select **Create poll**.
+1. Sign in at `/admin/` (passkey or admin key), then open **STAT 121 → Live Class
+   Polls**. The instructor form only appears while you are signed in. Enter a
+   question and 2–6 unique answers and select **Create poll**.
 2. Select **Projector view** and display that tab. Students scan its QR code.
 3. Keep the instructor tab available to close voting and reveal results.
 4. Use **New poll** for the next question. **Your recent polls** lets you reopen

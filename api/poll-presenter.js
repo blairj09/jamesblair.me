@@ -1,4 +1,5 @@
 import { isAdmin } from './poll-admin.js';
+import { checkKey, instructorKeys } from './_admin-auth.js';
 import { LEADERBOARD_LUA } from './_leaderboard.js';
 import { TEXT_LUA } from './_text-answers.js';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -314,7 +315,9 @@ export default async function handler(req, res) {
   const input = readBody(req, action === 'provision' ? 180000 : 6500);
   let data;
   if (action === 'provision') {
-    if (!same(req.headers['x-poll-admin'], secret)) return fail(403, 'Instructor access is required.');
+    const checked = await checkKey(req, req.headers['x-poll-admin'], instructorKeys());
+    if (checked === 'locked') return fail(429, 'Too many wrong keys. Try again in 15 minutes.');
+    if (checked !== 'ok') return fail(403, 'Instructor access is required.');
     if (!matches(tokenPattern, input.roomToken) || !matches(codePattern, input.code) ||
         // A public deck (already on the site) sends no copy; a private one is stored sealed.
         (input.deck !== undefined && (typeof input.deck !== 'string' || !/^<!doctype html>/i.test(input.deck) ||

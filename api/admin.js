@@ -4,8 +4,9 @@ import {
   verifyAuthenticationResponse, verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import {
-  adminKey, adminSession, clearSessionCookie, readCookie, same, sessionCookie,
+  adminKey, adminSession, checkKey, clearSessionCookie, noteKeyFailure, readCookie, sessionCookie,
 } from './_admin-auth.js';
+import { redis, storageReady } from './_redis.js';
 
 // Site admin sign-in: passkeys first, the admin key as a way back in.
 // Passkeys and sign-in history live in the same Upstash Redis as the polls.
@@ -40,22 +41,6 @@ function bodyOf(req) {
   } catch {
     return {};
   }
-}
-
-const storageReady = () => Boolean((process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) &&
-  (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN));
-
-async function redis(command) {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  const response = await fetch(url, {
-    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(command), signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error('Storage unavailable');
-  const data = await response.json();
-  if (data.error) throw new Error('Storage command failed');
-  return data.result;
 }
 
 async function allPasskeys() {
@@ -114,26 +99,6 @@ async function takeChallenge(req, purpose) {
 
 const clearChallenge = `${challengeCookie}=; Path=/api/admin; Max-Age=0; Secure; HttpOnly; SameSite=Strict`;
 
-async function tooManyFailures(req) {
-  if (!storageReady()) return false;
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  try {
-    const count = await redis(['GET', 'site:admin:fails:' + ip]);
-    return Number(count || 0) >= 10;
-  } catch {
-    return false;
-  }
-}
-
-async function noteFailure(req) {
-  if (!storageReady()) return;
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
-  try {
-    const key = 'site:admin:fails:' + ip;
-    if (Number(await redis(['INCR', key])) === 1) await redis(['EXPIRE', key, 15 * 60]);
-  } catch {}
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -169,12 +134,9 @@ export default async function handler(req, res) {
   }
 
   if (action === 'signin') {
-    if (await tooManyFailures(req)) return fail(429, 'Too many wrong keys. Try again in 15 minutes.');
-    if (!same(typeof input.key === 'string' ? input.key.trim() : '', key)) {
-      await noteFailure(req);
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      return fail(401, 'That admin key is not correct.');
-    }
+    const checked = await checkKey(req, input.key, [key]);
+    if (checked === 'locked') return fail(429, 'Too many wrong keys. Try again in 15 minutes.');
+    if (checked !== 'ok') return fail(401, 'That admin key is not correct.');
     await remember(req, 'key');
     res.setHeader('Set-Cookie', sessionCookie('key'));
     return res.status(200).json({ signedIn: true, method: 'key' });
@@ -197,7 +159,7 @@ export default async function handler(req, res) {
       if (!response || typeof response.id !== 'string' || response.id.length > 1400) return fail(400, 'Invalid passkey response.');
       const raw = await redis(['HGET', passkeysKey, response.id]);
       if (!raw) {
-        await noteFailure(req);
+        await noteKeyFailure(req);
         return fail(401, 'This passkey is not registered for this site. Sign in with the admin key, then add it.');
       }
       const stored = JSON.parse(raw);
@@ -211,7 +173,7 @@ export default async function handler(req, res) {
         verification = { verified: false };
       }
       if (!verification.verified) {
-        await noteFailure(req);
+        await noteKeyFailure(req);
         return fail(401, 'That passkey could not be verified.');
       }
       stored.counter = verification.authenticationInfo.newCounter;

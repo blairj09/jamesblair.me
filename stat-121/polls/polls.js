@@ -42,11 +42,10 @@
     return new URL(`/stat-121/polls/?poll=${id}`, location.origin).href;
   }
 
-  async function request(method, body, id = pollId, adminKey = '') {
+  async function request(method, body, id = pollId) {
     const headers = { 'Content-Type': 'application/json' };
     if (hostToken && !presenting) headers['X-Poll-Host'] = hostToken;
     if (!presenting) headers['X-Poll-Voter'] = voter;
-    if (adminKey) headers['X-Poll-Admin'] = adminKey;
     const response = await fetch(`/api/polls${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
       method, headers, body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store', signal: AbortSignal.timeout(10000)
@@ -274,6 +273,15 @@
     if (!idPattern.test(id)) { message('Paste the complete poll link provided by your instructor.'); return; }
     location.assign(studentUrl(id));
   });
+  // Students never see the instructor form. It appears once James is signed in at /admin/.
+  fetch('/api/admin?action=session', { credentials: 'same-origin', cache: 'no-store' })
+    .then(response => response.ok ? response.json() : {})
+    .then(({ signedIn }) => {
+      $('instructor-panel').hidden = !signedIn;
+      $('instructor-link').hidden = Boolean(signedIn);
+      $('landing-grid').classList.toggle('solo', !signedIn);
+    })
+    .catch(() => { /* Signed-out view stays. */ });
   $('create-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!storageAvailable) {
@@ -286,14 +294,14 @@
       const created = await request('POST', $('text-type').checked
         ? { action: 'create', type: 'text', question: $('question').value }
         : { action: 'create', question: $('question').value,
-          options: [...$('answer-fields').querySelectorAll('input')].map(input => input.value) }, null, $('admin-key').value);
+          options: [...$('answer-fields').querySelectorAll('input')].map(input => input.value) }, null);
       saved.unshift({ id: created.id, question: created.question, hostToken: created.hostToken, expiresAt: created.expiresAt });
       localStorage.setItem('stat121-polls', JSON.stringify(saved.slice(0, 30)));
-      $('admin-key').value = '';
       location.assign(studentUrl(created.id));
     } catch (error) {
       message(error.code === 'SETUP_REQUIRED' ?
-        'Live polls need a one-time setup. See the polls README for storage and instructor-key instructions.' : error.message);
+        'Live polls need a one-time setup. See the polls README for storage and instructor-key instructions.' :
+        error.code === 'SIGN_IN' ? 'Your admin sign-in has ended. Use Instructor sign-in below, then try again.' : error.message);
       $('create-button').disabled = false;
       $('create-button').textContent = 'Create poll →';
     }
