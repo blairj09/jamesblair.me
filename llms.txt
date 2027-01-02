@@ -21,7 +21,7 @@ I'm a Senior Product Manager at Posit (formerly RStudio) with over 10 years of e
 - Advocated for open source best practices
 - Worked with product teams on feature development
 
-**Adjunct Professor at BYU (2018-2020)**
+**Adjunct Professor at BYU (2018-2020 and 2026-present)**
 - Taught R programming to data science and statistics students
 - Developed creative projects and assessments for real-world statistical applications
 
