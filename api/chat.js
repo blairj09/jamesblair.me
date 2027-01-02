@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Anthropic from '@anthropic-ai/sdk';
+import { complete, OpenRouterError } from './_openrouter.js';
 import { clientIp, redis, storageReady } from './_redis.js';
 
 // The AI site guide on the homepage. Visitors ask short questions about James and
@@ -9,17 +9,17 @@ import { clientIp, redis, storageReady } from './_redis.js';
 //
 // Anyone can reach this URL with any headers, so the browser Origin checks below
 // only keep other websites from embedding the guide. What keeps it from becoming a
-// free Claude API is on the server, in the Upstash Redis the site already uses:
+// free AI API is on the server, in the Upstash Redis the site already uses:
 // - The server owns each conversation. It issues the session ID, stores the
 //   history, and ignores any history a client sends.
 // - Limits per session, per IP address per hour, and for the whole site per day.
-// - Its own API key (CHAT_ANTHROPIC_API_KEY), so a monthly spend limit on that
-//   key in the Claude Console caps the worst case without touching the writing
-//   desk. Falls back to ANTHROPIC_API_KEY until that key is set.
+// - Its own API key (CHAT_OPENROUTER_API_KEY), so a monthly credit limit on that
+//   key in OpenRouter caps the worst case without touching the writing desk.
+//   Falls back to OPENROUTER_API_KEY if that key is not set.
 //
-// Env: CHAT_ANTHROPIC_API_KEY, CHAT_IP_HOURLY_LIMIT (default 20),
-// CHAT_DAILY_LIMIT (default 400). Without Redis the guide is off.
-const MODEL = 'claude-haiku-5-5';
+// Env: CHAT_OPENROUTER_API_KEY, CHAT_MODEL (any OpenRouter model ID),
+// CHAT_IP_HOURLY_LIMIT (default 20), CHAT_DAILY_LIMIT (default 400). Without Redis the guide is off.
+const MODEL = 'anthropic/claude-haiku-5.5';
 const SESSION_MESSAGES = 10;
 const SESSION_TTL = 30 * 60;
 const MAX_MESSAGE = 500;
@@ -39,20 +39,12 @@ const allowedOrigins = [
   'http://127.0.0.1:8000',
 ];
 
-function isTrustedPreviewOrigin(value) {
+// A page may always call the guide on its own host, which is how preview deployments
+// get in without listing their generated hostnames.
+function isAllowedOrigin(value, req) {
   try {
-    const hostname = new URL(value).hostname;
-    return hostname === 'james-blairs-projects.vercel.app' || hostname.endsWith('.james-blairs-projects.vercel.app');
-  } catch {
-    return false;
-  }
-}
-
-const isAllowedOrigin = (origin) => Boolean(origin) && (allowedOrigins.includes(origin) || isTrustedPreviewOrigin(origin));
-
-function isAllowedPageUrl(value) {
-  try {
-    return isAllowedOrigin(new URL(value).origin);
+    const { origin, host, protocol } = new URL(value);
+    return allowedOrigins.includes(origin) || (protocol === 'https:' && host === req.headers.host);
   } catch {
     return false;
   }
@@ -99,7 +91,7 @@ async function loadHistory(sessionId) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
-  const allowed = isAllowedOrigin(origin);
+  const allowed = isAllowedOrigin(origin, req);
   if (allowed) res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
@@ -110,11 +102,11 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return allowed ? res.status(204).end() : res.status(403).end();
   if (req.method !== 'POST') return fail(405, 'Method not allowed');
   if (!allowed) return fail(403, 'Forbidden: Invalid origin');
-  if (!isAllowedPageUrl(req.headers.referer || req.headers.referrer)) return fail(403, 'Forbidden: Invalid referer');
+  if (!isAllowedOrigin(req.headers.referer || req.headers.referrer, req)) return fail(403, 'Forbidden: Invalid referer');
 
-  const apiKey = process.env.CHAT_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.CHAT_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
   if (!apiKey || !storageReady()) {
-    console.error('Site guide is not configured: needs an Anthropic key and Upstash Redis.');
+    console.error('Site guide is not configured: needs an OpenRouter key and Upstash Redis.');
     return fail(503, 'The site guide is offline right now. Email james@jamesblair.me instead.');
   }
 
@@ -148,17 +140,19 @@ export default async function handler(req, res) {
     }
 
     const history = await loadHistory(sessionId);
-    const client = new Anthropic({ apiKey, maxRetries: 2 });
-    const response = await client.messages.create({
-      model: MODEL,
+    const answer = await complete({
+      apiKey,
+      model: process.env.CHAT_MODEL || MODEL,
       max_tokens: 1000,
-      output_config: { effort: 'low' },
-      system: [{ type: 'text', text: loadSystemPrompt(), cache_control: { type: 'ephemeral' } }],
-      messages: [...history, { role: 'user', content: message }],
+      reasoning: { effort: 'low', exclude: true },
+      messages: [
+        { role: 'system', content: [{ type: 'text', text: loadSystemPrompt(), cache_control: { type: 'ephemeral' } }] },
+        ...history,
+        { role: 'user', content: message },
+      ],
     });
 
-    const text = response.stop_reason === 'refusal' ? ''
-      : response.content.filter((block) => block.type === 'text').map((block) => block.text).join('').trim();
+    const text = answer.finish === 'content_filter' ? '' : answer.text;
     const reply = text || 'I can only help with questions about James. For anything else, email james@jamesblair.me.';
 
     // Keep the last few exchanges for context. Only the server writes this.
@@ -168,7 +162,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ message: reply, sessionId, remaining: Math.max(0, SESSION_MESSAGES - used), timestamp: new Date().toISOString() });
   } catch (error) {
-    if (error instanceof Anthropic.APIError) {
+    if (error instanceof OpenRouterError) {
       console.error('Site guide API error:', error.status, error.message);
       return fail(503, 'AI service temporarily unavailable. Please try again later.');
     }

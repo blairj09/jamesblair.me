@@ -1,6 +1,6 @@
 # jamesblair.me
 
-Personal website with an optional Claude-powered site guide.
+Personal website with an optional AI site guide.
 
 ## Features
 
@@ -12,7 +12,7 @@ Personal website with an optional Claude-powered site guide.
 ## Tech Stack
 
 - **Frontend**: Vanilla HTML/CSS/JavaScript
-- **API**: Anthropic Claude API via Vercel Edge Functions
+- **API**: [OpenRouter](https://openrouter.ai) via Vercel Functions (`api/_openrouter.js`). `OPENROUTER_API_KEY` runs the writing desk, `CHAT_OPENROUTER_API_KEY` the site guide, and `WRITING_MODEL` / `CHAT_MODEL` swap the model
 - **Hosting**: Vercel with custom domain
 - **Build**: CSS concatenation from modular source files
 

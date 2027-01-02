@@ -1,7 +1,7 @@
 {
   "name": "jamesblair-me",
   "version": "2.0.0",
-  "description": "Personal website for James Blair with Claude AI chat integration",
+  "description": "Personal website for James Blair with an AI site guide",
   "scripts": {
     "test:polls": "node --test tests/polls/api.test.mjs tests/polls/leaderboard.test.mjs tests/polls/presenter.test.mjs tests/polls/review-deck.test.mjs tests/polls/text.test.mjs",
     "test:admin": "node --test tests/admin/api.test.mjs",
@@ -22,9 +22,8 @@
   "keywords": [
     "personal-website",
     "ai-chat",
-    "claude-api",
     "data-science",
-    "anthropic"
+    "openrouter"
   ],
   "author": "James Blair",
   "license": "MIT",
@@ -32,7 +31,6 @@
     "vercel": "^32.0.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@simplewebauthn/server": "^14.2.0",
     "sharp": "^0.35.6"
   }
