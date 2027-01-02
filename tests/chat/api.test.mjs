@@ -100,6 +100,13 @@ describe('AI site guide on real Redis', { skip: process.env.POLL_TEST_REDIS !== 
     }
   });
 
+  test('a preview deployment can use its own guide, but not another host\'s', async () => {
+    const preview = 'https://site-abc123-team.vercel.app';
+    const headers = { origin: preview, referer: preview + '/' };
+    assert.equal((await ask('Hi', { headers: { ...headers, host: 'site-abc123-team.vercel.app' } })).status, 200);
+    assert.equal((await ask('Hi', { headers: { ...headers, host: 'www.jamesblair.me' } })).status, 403);
+  });
+
   test('other sites and header-less scripts are turned away before any spend', async () => {
     assert.equal((await ask('Hi', { headers: { origin: 'https://evil.example' } })).status, 403);
     assert.equal((await ask('Hi', { headers: { referer: 'https://evil.example/' } })).status, 403);

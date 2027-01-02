@@ -39,20 +39,12 @@ const allowedOrigins = [
   'http://127.0.0.1:8000',
 ];
 
-function isTrustedPreviewOrigin(value) {
+// A page may always call the guide on its own host, which is how preview deployments
+// get in without listing their generated hostnames.
+function isAllowedOrigin(value, req) {
   try {
-    const hostname = new URL(value).hostname;
-    return hostname === 'james-blairs-projects.vercel.app' || hostname.endsWith('.james-blairs-projects.vercel.app');
-  } catch {
-    return false;
-  }
-}
-
-const isAllowedOrigin = (origin) => Boolean(origin) && (allowedOrigins.includes(origin) || isTrustedPreviewOrigin(origin));
-
-function isAllowedPageUrl(value) {
-  try {
-    return isAllowedOrigin(new URL(value).origin);
+    const { origin, host, protocol } = new URL(value);
+    return allowedOrigins.includes(origin) || (protocol === 'https:' && host === req.headers.host);
   } catch {
     return false;
   }
@@ -99,7 +91,7 @@ async function loadHistory(sessionId) {
 
 export default async function handler(req, res) {
   const origin = req.headers.origin;
-  const allowed = isAllowedOrigin(origin);
+  const allowed = isAllowedOrigin(origin, req);
   if (allowed) res.setHeader('Access-Control-Allow-Origin', origin);
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
@@ -110,7 +102,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return allowed ? res.status(204).end() : res.status(403).end();
   if (req.method !== 'POST') return fail(405, 'Method not allowed');
   if (!allowed) return fail(403, 'Forbidden: Invalid origin');
-  if (!isAllowedPageUrl(req.headers.referer || req.headers.referrer)) return fail(403, 'Forbidden: Invalid referer');
+  if (!isAllowedOrigin(req.headers.referer || req.headers.referrer, req)) return fail(403, 'Forbidden: Invalid referer');
 
   const apiKey = process.env.CHAT_OPENROUTER_API_KEY || process.env.OPENROUTER_API_KEY;
   if (!apiKey || !storageReady()) {
